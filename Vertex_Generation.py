@@ -82,9 +82,9 @@ def visualize_vertices(x, y, z, radius):
     plt.show()
 
 # 示例用法
-n_vertices = 1000
-radius = 15
-x, y, z = generate_vertices(n_vertices, radius)
+#n_vertices = 1000
+#radius = 15
+#x, y, z = generate_vertices(n_vertices, radius)
 
 # 可视化生成的点，包含球的外表面
-visualize_vertices(x, y, z, radius)
+#visualize_vertices(x, y, z, radius)
