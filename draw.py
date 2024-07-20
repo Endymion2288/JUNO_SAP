@@ -19,6 +19,47 @@ class Drawer:
 
     def draw_probe(self, fig, ax):
         print("TODO: Draw probe R(r, theta)")
+        # 生成并绘制Probe函数
+        # 下面是已有代码，需要相应修改
+        # begin = time.time()
+        # r_values, theta_values, R = generate_probe_function()
+        # plot_probe_function(r_values, theta_values, R)
+        # end = time.time()
+        # print(end-begin)def generate_probe_function():
+        #     r_values = np.linspace(0, 1,70)  # 这样生成点其实不太对，应该取下面的方式
+        #     r_values = np.sqrt(r_values)   #使得取点均匀
+        #     theta_values = np.linspace(0, 2*np.pi, 70)
+        #     R = np.zeros((len(r_values), len(theta_values)))
+
+        #     for i, r in enumerate(r_values):
+        #         for j, theta in enumerate(theta_values):
+        #             # 将 theta 映射到 [0, pi]，因为半圆对称
+        #             # 可能的修改：看看能不能只画一半，然后粘到另外一半
+        #             R[i, j] = calculate_photon_expectation(r, np.abs(np.pi - np.abs(theta % (2 * np.pi) - np.pi)))
+
+        #     return r_values, theta_values, R   
+
+        # def plot_probe_function(r_values, theta_values, R):
+        #     r, theta = np.meshgrid(r_values, theta_values)
+        #     X = r * np.sin(theta)
+        #     Y = r * np.cos(theta)
+            
+        #     R = np.log10(R+1)    #转成对数
+        #     fig, ax = plt.subplots(figsize=(10, 10))
+        #     pic_levels = np.linspace(0, R.max(), 200)
+        #     picture = ax.contourf(X, Y, blur_matrix(R.T), levels=pic_levels, cmap='jet')
+            
+        #     # 添加颜色条
+        #     cbar = plt.colorbar(picture)
+        #     cbar.set_label('Photon Expectation')
+            
+            
+        #     plt.xlabel('X (r * cos(theta))')
+        #     plt.ylabel('Y (r * sin(theta))')
+        #     plt.title('Probe Function R(r, theta)')
+        #     plt.gca().set_aspect('equal', adjustable='box')
+        #     plt.tight_layout()
+        #     plt.show()
 
 
 if __name__ == "__main__":

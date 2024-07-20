@@ -10,11 +10,11 @@ args = parser.parse_args()
 import h5py as h5
 from tqdm import tqdm
 
-# 读入几何文件
+# 读入几何文件 要改，读入与我们的文件匹配
 with h5.File(args.geo, "r") as geo:
     print("TODO: Deal with geometry file")
 
-# 输出
+# 输出 这里应该是对顶点个数的循环，然后输出到文件
 with h5.File(args.opt, "w") as opt:
     # 循环模拟
     print("TODO: Event")
