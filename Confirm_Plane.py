@@ -15,6 +15,7 @@ def restrict(theta):
 def angle_between_vectors(v1, v2):
     '''
     计算向量的夹角
+    兼容数组
     '''
     # 计算点积
     dot_product = np.sum(v1 * v2, axis=-1)
@@ -98,7 +99,7 @@ def parameter_calculation(radius_vertex, theta_vertex, theta_photon, phi_photon)
     beta_photon_updated = np.full(distances.shape, np.nan)
 
     # 处理满足条件的情况
-    valid_mask = distances <= 0.254
+    valid_mask = distances <= 0.254 # PMT半径
     if np.any(valid_mask):
         valid_distances = distances[valid_mask]
         valid_normals = normal[valid_mask]

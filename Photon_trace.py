@@ -188,7 +188,7 @@ def Process_refr_only(r_vertex, theta_vertex, beta_vertex, y_PMT, radius_PMT):
 
 def Process_refl_refr(r_vertex, theta_vertex, beta_vertex, y_PMT, radius_PMT):
     '''
-    处理反射-折射的过程
+    出射的过程
 
     参数：
     r_vertex, theta_vertex：顶点坐标
