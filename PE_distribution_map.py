@@ -1,0 +1,73 @@
+import numpy as np
+import matplotlib.pyplot as plt
+import time
+from Photon_trace import simplized_run_optical_process
+
+def blur_matrix(matrix):
+    """
+    对输入的矩阵进行模糊化处理，每个元素变成其周围3*3的方格的平均值，包括边界处理。
+    """
+    rows, cols = matrix.shape
+    # pad_width=1 表示在每个维度的两端各填充1个元素
+    padded_matrix = np.pad(matrix, pad_width=1, mode='reflect')
+    blurred_matrix = np.copy(matrix)
+
+    for i in range(rows):
+        for j in range(cols):
+            # 计算3*3方格的平均值
+            blurred_matrix[i, j] = np.mean(padded_matrix[i:i+3, j:j+3])
+
+    return blurred_matrix
+
+def calculate_photon_expectation(r, theta):
+    # 随机生成10000个可能的出射方向
+    r *= 17.71
+    costheta = np.random.uniform(-1, 1, 10000)
+    theta_photon = np.arccos(costheta)
+    phi_photon = np.random.uniform(0,2*np.pi,10000)
+    jud1,_ = simplized_run_optical_process(r,theta,theta_photon,phi_photon)
+    return np.sum(jud1)
+
+
+def generate_probe_function():
+    r_values = np.linspace(0, 1,70)  # 这样生成点其实不太对，应该取下面的方式
+    r_values = np.sqrt(r_values)   #使得取点均匀
+    theta_values = np.linspace(0, 2*np.pi, 70)
+    R = np.zeros((len(r_values), len(theta_values)))
+
+    for i, r in enumerate(r_values):
+        for j, theta in enumerate(theta_values):
+            # 将 theta 映射到 [0, pi]，因为半圆对称
+            # 可能的修改：看看能不能只画一半，然后粘到另外一半
+            R[i, j] = calculate_photon_expectation(r, np.abs(np.pi - np.abs(theta % (2 * np.pi) - np.pi)))
+
+    return r_values, theta_values, R   
+
+def plot_probe_function(r_values, theta_values, R):
+    r, theta = np.meshgrid(r_values, theta_values)
+    X = r * np.sin(theta)
+    Y = r * np.cos(theta)
+    
+    R = np.log10(R+1)    #转成对数
+    fig, ax = plt.subplots(figsize=(10, 10))
+    pic_levels = np.linspace(0, R.max(), 200)
+    picture = ax.contourf(X, Y, blur_matrix(R.T), levels=pic_levels, cmap='jet')
+    
+    # 添加颜色条
+    cbar = plt.colorbar(picture)
+    cbar.set_label('Photon Expectation')
+    
+    
+    plt.xlabel('X (r * cos(theta))')
+    plt.ylabel('Y (r * sin(theta))')
+    plt.title('Probe Function R(r, theta)')
+    plt.gca().set_aspect('equal', adjustable='box')
+    plt.tight_layout()
+    plt.show()
+
+# 生成并绘制Probe函数
+begin = time.time()
+r_values, theta_values, R = generate_probe_function()
+plot_probe_function(r_values, theta_values, R)
+end = time.time()
+print(end-begin)

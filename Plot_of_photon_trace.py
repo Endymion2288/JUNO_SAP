@@ -11,6 +11,7 @@ from Photon_trace import Photon_trace_reflection
 from Photon_trace import Process_refr_only
 from Photon_trace import Process_refl_refr
 
+#zhushi
 '''
 作用：画光路图，但是需要手动设置y_PMT与radius_PMT
 '''
@@ -95,9 +96,9 @@ r_vertex = np.random.uniform(0, radius)
 theta_vertex = np.random.uniform(0, np.pi)
 beta_vertex = np.random.uniform(-np.pi, np.pi)
 
-r_vertex= 17.70721472588506
-theta_vertex= 2.6656607092678333
-beta_vertex= -0.849294784748059
+r_vertex= 17.5
+theta_vertex= np.pi/4
+beta_vertex= 0.8+0.2+0.2+0.2+0.2+0.2+0.2
 
 print('r_vertex=',r_vertex)
 print('theta_vertex=',theta_vertex)
