@@ -2,6 +2,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d import Axes3D
 import math
+from . import utils
 
 def cartesian_to_spherical(x, y, z):
     """
@@ -64,6 +65,11 @@ def generate_photon():
 	def linear_intp(t, expect_list, PRECISION):
 		floor = np.floor(t*PRECISION).astype(np.int64)
 		return (((t*PRECISION) - floor) * expect_list[floor] + (-(t*PRECISION) + floor + 1) * expect_list[floor+1])
+	
+	PRECISION = utils.PRECISION
+	T_MAX = utils.T_MAX
+	TAU_d = utils.TAU_d
+	TAU_r = utils.TAU_r
 
 	step = 1/PRECISION
 	except_list = np.zeros(int(T_MAX/step) + 1)
@@ -87,41 +93,11 @@ def generate_photon():
 		gen_times[i:i+fix_photon_count] = gen_times
 		i += fix_photon_count
 		
+	photon_truth_dtype = [('EventID', '<i4'), ('photonID', '<i4'), ('genTime', '<f8')]
+	Photon_Truth = np.zeros(i, dtype=photon_truth_dtype)
+	Photon_Truth['EventID'] = event_ids[:i]
+	Photon_Truth['photonID'] = photon_ids[:i]
+	Photon_Truth['genTime'] = gen_times[:i]
 
-	# def visualize_vertices(x, y, z, radius):
-	#     """
-	#     可视化生成的点，包含球的外表面————这个函数没啥用，主要是我做着好玩
-	#     """
-	#     fig = plt.figure()
-	#     ax = fig.add_subplot(111, projection='3d')
-
-	#     # 绘制散点
-	#     ax.scatter(x, y, z, s=1, label='Vertices', alpha=0.6)
-
-	#     # 绘制球的外表面
-	#     u = np.linspace(0, 2 * np.pi, 100)
-	#     v = np.linspace(0, np.pi, 100)
-	#     sphere_x = radius * np.outer(np.cos(u), np.sin(v))
-	#     sphere_y = radius * np.outer(np.sin(u), np.sin(v))
-	#     sphere_z = radius * np.outer(np.ones(np.size(u)), np.cos(v))
-
-	#     ax.plot_surface(sphere_x, sphere_y, sphere_z, color='c', alpha=0.3)
-
-	#     # 设置坐标轴比例相同
-	#     ax.set_box_aspect([1, 1, 1])
-
-	#     # 设置坐标轴标签和标题
-	#     ax.set_xlabel('X')
-	#     ax.set_ylabel('Y')
-	#     ax.set_zlabel('Z')
-	#     ax.set_title('Generated Vertices with Outer Sphere Surface')
-
-	#     plt.show()
-
-	# 示例用法
-	#n_vertices = 1000
-	#radius = 15
-	#x, y, z = generate_vertices(n_vertices, radius)
-
-	# 可视化生成的点，包含球的外表面
-	#visualize_vertices(x, y, z, radius)
+	return Photon_Truth
+	
