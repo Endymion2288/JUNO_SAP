@@ -73,7 +73,7 @@ def ParticleTruth_generate(n_vertices, radius):
 	
 	return Particle_Truth
 
-def photon_generate():
+def photon_generate(n_vertices):
 	'''
 	生成每个顶点的光子表格
 	EventID:  事件编号                       '<i4'
@@ -103,13 +103,13 @@ def photon_generate():
 	NORM_FACTOR = utils.NORM_FACTOR
 
 	step = 1/PRECISION
-	except_list = np.zeros(int(T_MAX/step) + 1)
-	except_list = expectation(np.arange(0, T_MAX+step, step))
+	expect_list = np.zeros(int(T_MAX/step) + 1)
+	expect_list = expectation(np.arange(0, T_MAX+step, step))
 	max_expect = max(expect_list)
 		
 	rng = np.random.default_rng()
 
-	photon_counts = np.round( rng.poisson(max_expect*T_MAX, number_of_events)).astype(int)
+	photon_counts = np.round( rng.poisson(max_expect*T_MAX, n_vertices)).astype(int)
 	event_ids = np.zeros(np.sum(photon_counts))
 	photon_ids = np.zeros(np.sum(photon_counts))
 	gen_times = np.zeros(np.sum(photon_counts))
@@ -117,7 +117,7 @@ def photon_generate():
       
 	for event_id, photon_count in enumerate(photon_counts):
 		gen_times = np.sort(rng.random(photon_count) * T_MAX)
-		gen_times = gen_times[rng.random() < linear_intp(gen_times, except_list, PRECISION)/max_expect]
+		gen_times = gen_times[rng.random() < linear_intp(gen_times, expect_list, PRECISION)/max_expect]
 		fix_photon_count = gen_times.shape[0]
 		event_ids[i:i+fix_photon_count] = event_id
 		photon_ids[i:i+fix_photon_count] = np.arange(fix_photon_count)

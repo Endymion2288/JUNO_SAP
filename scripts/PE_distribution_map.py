@@ -1,7 +1,8 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import time
-from Photon_trace import simplized_run_optical_process
+from Photon_trace import simplized_run_optical_process, hit_and_distance
+import utils
 
 def blur_matrix(matrix):
     """
@@ -19,6 +20,14 @@ def blur_matrix(matrix):
 
     return blurred_matrix
 
+def generate_photon_direction(photon_number):
+    """
+    生成10000个随机的光子方向，返回theta, phi
+    """
+    theta = np.random.uniform(0, np.pi, photon_number)
+    phi = np.random.uniform(0, 2*np.pi, photon_number)
+    return theta, phi
+
 def calculate_photon_expectation(r, theta):
     # 随机生成10000个可能的出射方向
     r *= 17.71
@@ -27,6 +36,21 @@ def calculate_photon_expectation(r, theta):
     phi_photon = np.random.uniform(0,2*np.pi,10000)
     jud1,_ = simplized_run_optical_process(r,theta,theta_photon,phi_photon)
     return np.sum(jud1)
+
+def calculate_photon_time(n_vertices):
+    '''
+    输入：顶点必要信息
+    输出：每个对应光子击中的时间
+    '''
+    theta_photon, phi_photon = generate_photon_direction(n_vertices)
+
+    jud1, distance_pre_refr, distance_refr = hit_and_distance(vertex_r, vertex_theta, theta_photon, phi_photon)
+
+    time_shine = distance_pre_refr / utils.c / utils.n_glass + distance_refr / utils.c / utils.n_water
+
+    all_time = time_shine + time_vertex
+
+    return all_time
 
 
 def generate_probe_function():
@@ -65,9 +89,9 @@ def plot_probe_function(r_values, theta_values, R):
     plt.tight_layout()
     plt.show()
 
-# 生成并绘制Probe函数
-begin = time.time()
-r_values, theta_values, R = generate_probe_function()
-plot_probe_function(r_values, theta_values, R)
-end = time.time()
-print(end-begin)
+# # 生成并绘制Probe函数
+# begin = time.time()
+# r_values, theta_values, R = generate_probe_function()
+# plot_probe_function(r_values, theta_values, R)
+# end = time.time()
+# print(end-begin)

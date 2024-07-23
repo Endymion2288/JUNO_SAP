@@ -6,7 +6,7 @@ from Plane_Geometry_Tools import line_point_distance
 from Plane_Geometry_Tools import line_equation_from_point_and_angle
 from Plane_Geometry_Tools import line_angle_with_x_axis
 from Confirm_Plane import parameter_calculation
-
+import utils
 
 radius = 17.71     #液闪球半径 radius
 x_PMT = 0          # 要注意！
@@ -320,6 +320,59 @@ def simplized_run_optical_process(radius_vertex_init, theta_vertex_init, theta_p
     judge_refr_only[~mask] = Process_refr_only(radius_vertex, theta_vertex[~mask], beta_vertex[~mask], y_PMT[~mask], radius_PMT[~mask])
     judge_refl_refr[~mask] = Process_refl_refr(radius_vertex, theta_vertex[~mask], beta_vertex[~mask], y_PMT[~mask], radius_PMT[~mask])
     return judge_refr_only, judge_refl_refr
+
+def hit_and_distance(radius_vertex_init, theta_vertex_init, theta_photon_init, phi_photon_init):
+    '''
+    注意一下范围：
+    theta：0到pi
+    phi：0到2pi
+
+    输入：
+    radius_vertex_init, theta_vertex_init：顶点的坐标，认为是数字  ！！！
+    theta_photon_init, phi_photon_init：光线的参数，数组
+
+    输出：
+    输出三个数组judge_refr_only, distance_pre_refr, distance_refr
+    judge_refr_only：折射能否打到
+    distance_pre_refr:折射前的距离
+    distance_refr:折射到击中的距离
+    '''
+    #先计算参数
+    radius = utils.Ri    
+    radius_vertex = radius_vertex_init   #顶点的半径是不会变的
+    radius_PMT, y_PMT, theta_vertex, beta_vertex = parameter_calculation(radius_vertex_init, theta_vertex_init, theta_photon_init, phi_photon_init)
+    #下面所以东西只有radius_vertex是数字
+
+    # 判断能不能打到，并对打不到的情况直接赋予False
+    mask = (np.isnan(radius_PMT))
+    judge_refr_only = np.full(theta_vertex.shape,False,dtype=bool)
+
+    #得到true or false的两个数组
+    judge_refr_only[~mask] = Process_refr_only(radius_vertex, theta_vertex[~mask], beta_vertex[~mask], y_PMT[~mask], radius_PMT[~mask])
+
+    # 顶点xy的坐标，注意如果没有值则赋nan   
+    x_vertex = radius_vertex * np.sin(theta_vertex)   
+    y_vertex = radius_vertex * np.cos(theta_vertex)   
+
+    distance_pre_refr = np.zeros_like(theta_vertex.shape)
+    distance_refr = np.zeros_like(theta_vertex.shape)
+
+    #对折射能达到的distance赋值
+    A_vertex, B_vertex, C_vertex = line_equation_from_point_and_angle(x_vertex[judge_refr_only],y_vertex[judge_refr_only],beta_vertex[judge_refr_only])
+    A_refr, B_refr, C_refr, _ = Photon_trace_refraction(A_vertex,B_vertex,C_vertex,beta_vertex[judge_refr_only],y_vertex[judge_refr_only])
+    x1, y1, x2, y2 = line_circle_intersection(A_vertex, B_vertex, C_vertex, radius)
+    x_refr = np.where((y1 - y_vertex[judge_refr_only]) * beta_vertex[judge_refr_only] > 1e-7, x1, x2)
+    y_refr = np.where((y1 - y_vertex[judge_refr_only]) * beta_vertex[judge_refr_only] > 1e-7, y1, y2)
+    x1, y1, x2, y2 = line_circle_intersection(A_refr, B_refr, C_refr + B_refr*y_PMT[judge_refr_only], radius_PMT[judge_refr_only])
+    x_hit = np.where(y1<y2,x1,x2)
+    y_hit = np.where(y1<y2,y1+y_PMT[judge_refr_only],y2+y_PMT[judge_refr_only])
+
+    distance_pre_refr[judge_refr_only] = np.sqrt((x_vertex[judge_refr_only]-x_refr)**2+(y_vertex[judge_refr_only]-y_refr)**2)
+
+    distance_refr[judge_refr_only] = np.sqrt((x_hit-x_refr)**2+(y_hit-y_refr)**2)
+
+    return judge_refr_only, distance_pre_refr, distance_refr
+
 
 
 
