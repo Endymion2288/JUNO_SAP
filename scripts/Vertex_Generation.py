@@ -53,7 +53,33 @@ def generate_vertices(n_vertices, radius):
     
     return x, y, z
 
-def generate_photon():
+def ParticleTruth_generate(n_vertices, radius):
+	"""
+	生成顶点表格
+	EventID: 事件编号        '<i4'
+	x:       顶点坐标x/mm    '<f8'
+	y:       顶点坐标y/mm    '<f8'
+	z:       顶点坐标z/mm    '<f8'
+	p:       顶点动量/MeV    '<f8'
+	"""
+	x, y, z = generate_vertices(n_vertices, radius)
+	
+	Particle_Truth = np.zeros(n_vertices, dtype=[('EventID', '<i4'), ('x', '<f8'), ('y', '<f8'), ('z', '<f8'), ('p', '<f8')])
+	Particle_Truth['EventID'] = np.arange(n_vertices)
+	Particle_Truth['x'] = x
+	Particle_Truth['y'] = y
+	Particle_Truth['z'] = z
+	Particle_Truth['p'] = np.ones(n_vertices)
+	
+	return Particle_Truth
+
+def photon_generate():
+	'''
+	生成每个顶点的光子表格
+	EventID:  事件编号                       '<i4'
+	PhotonID: 光子编号（每个事件单独编号）   '<i4'
+	GenTime:  从顶点产生到光子产生的时间/ns  '<f8'
+	'''
 	def expectation(t):
 		'''
 		README中的lambda(t)，非齐次泊松过程的期望
@@ -63,6 +89,10 @@ def generate_photon():
 		return (math.exp(-t/TAU_d)*(1-math.exp(-t/TAU_r))* NORM_FACTOR)
 		
 	def linear_intp(t, expect_list, PRECISION):
+		'''
+		将输入的浮点数时间t转换为整数时间，然后进行线性插值
+		弥补离散化计算带来的误差
+		'''
 		floor = np.floor(t*PRECISION).astype(np.int64)
 		return (((t*PRECISION) - floor) * expect_list[floor] + (-(t*PRECISION) + floor + 1) * expect_list[floor+1])
 	
@@ -70,6 +100,7 @@ def generate_photon():
 	T_MAX = utils.T_MAX
 	TAU_d = utils.TAU_d
 	TAU_r = utils.TAU_r
+	NORM_FACTOR = utils.NORM_FACTOR
 
 	step = 1/PRECISION
 	except_list = np.zeros(int(T_MAX/step) + 1)
@@ -86,7 +117,7 @@ def generate_photon():
       
 	for event_id, photon_count in enumerate(photon_counts):
 		gen_times = np.sort(rng.random(photon_count) * T_MAX)
-		gen_times = gen_times[rng.random() < linear_intp(gen_times, expect_list, PRECISION)/max_expect]
+		gen_times = gen_times[rng.random() < linear_intp(gen_times, except_list, PRECISION)/max_expect]
 		fix_photon_count = gen_times.shape[0]
 		event_ids[i:i+fix_photon_count] = event_id
 		photon_ids[i:i+fix_photon_count] = np.arange(fix_photon_count)
@@ -96,8 +127,8 @@ def generate_photon():
 	photon_truth_dtype = [('EventID', '<i4'), ('photonID', '<i4'), ('genTime', '<f8')]
 	Photon_Truth = np.zeros(i, dtype=photon_truth_dtype)
 	Photon_Truth['EventID'] = event_ids[:i]
-	Photon_Truth['photonID'] = photon_ids[:i]
-	Photon_Truth['genTime'] = gen_times[:i]
+	Photon_Truth['PhotonID'] = photon_ids[:i]
+	Photon_Truth['GenTime'] = gen_times[:i]
 
 	return Photon_Truth
 	

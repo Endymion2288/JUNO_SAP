@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
-import Plane_Geometry_Tools
-import Photon_trace
+from . import Plane_Geometry_Tools
+from . import Photon_trace
 from Plane_Geometry_Tools import line_circle_intersection
 from Plane_Geometry_Tools import line_point_distance
 from Plane_Geometry_Tools import line_equation_from_point_and_angle
