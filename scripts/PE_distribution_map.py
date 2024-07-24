@@ -3,6 +3,8 @@ import matplotlib.pyplot as plt
 import time
 from Photon_trace import simplized_run_optical_process, hit_and_distance
 import utils
+import Vertex_Generation as VG
+import numpy as np
 
 def blur_matrix(matrix):
     """
@@ -37,20 +39,24 @@ def calculate_photon_expectation(r, theta):
     jud1,_ = simplized_run_optical_process(r,theta,theta_photon,phi_photon)
     return np.sum(jud1)
 
-def calculate_photon_time(n_vertices):
+def calculate_photon_time(Particle_Truth, Photon_Truth):
     '''
     输入：顶点必要信息
     输出：每个对应光子击中的时间
     '''
-    theta_photon, phi_photon = generate_photon_direction(n_vertices)
+    vertex_r, vertex_theta, vertex_phi = VG.cartesian_to_spherical(Particle_Truth['x'], Particle_Truth['y'], Particle_Truth['z'])
+
+    theta_photon, phi_photon = generate_photon_direction(Photon_Truth['photonID'].shape[0])
 
     jud1, distance_pre_refr, distance_refr = hit_and_distance(vertex_r, vertex_theta, theta_photon, phi_photon)
 
-    time_shine = distance_pre_refr / utils.c / utils.n_glass + distance_refr / utils.c / utils.n_water
+    PET_truth_dtype = [('EventID', '<i4'), ('ChannalID', '<i4'), ('PETime', '<f8')]
+    PETruth = np.zeros(Particle_Truth['EventID'].shape[0], Photon_Truth['photonID'].shape[0], Photon_Truth['genTime'].shape[0], dtype=PET_truth_dtype)
+    PETruth['EventID'] = Photon_Truth['EventID']
+    PETruth['ChannalID'] = np.ones(Photon_Truth['photonID'].shape[0])
+    PETruth['PETime'] = Photon_Truth['genTime'] + distance_pre_refr / utils.c_0 / utils.n_glass + distance_refr / utils.c_0 / utils.n_water
 
-    all_time = time_shine + time_vertex
-
-    return all_time
+    return PETruth, np.sum(jud1)
 
 
 def generate_probe_function():

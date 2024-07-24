@@ -13,3 +13,4 @@ TAU_r = 5 #单位ns
 NORM_FACTOR = TAU_d^2/(TAU_d+TAU_r)# 期望的归一化系数
 T_MAX = 500 # 只考虑500ns以内产生的光子
 PRECISION = 1000 # expectation取样时的间隔为其倒数
+n_vertex = 4000 # 顶点数
