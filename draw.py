@@ -16,12 +16,26 @@ class Drawer:
         x_array = self.simtruth["x"]
         y_array = self.simtruth["y"]
         z_array = self.simtruth["z"]
-        r_array = np.sqrt(x_array**2 + y_array**2 + z_array**2)
+        r_array = np.sort(np.sqrt(x_array**2 + y_array**2 + z_array**2))
         max_value = np.max(r_array)
         rounded_max_value = np.ceil(max_value)
-        ax.hist(r_array, bins=100, range=(0, rounded_max_value), histtype='stepfilled', color='b')
+        BIN = 100
+        r_bins = np.linspace(0, rounded_max_value, rounded_max_value/BIN)
+        num_vertices = np.zeros(BIN)
+        rho = np.zeros(BIN)
+        j = 0
+        for i in range(r_array.shape[0]):
+            if r_array[i] < r_bins[j]:
+                num_vertices[j] += 1
+            else:
+                j += 1
+                num_vertices[j] += 1
+        for i in range(BIN):
+            rho[i] = r_bins[i]/(4/3*(r_bins[i+1]**3 - r_bins[i]**3))
+        ax.bar(r_bins, rho, width=1, color='b')
+        # ax.hist(r_array, bins=100, range=(0, rounded_max_value), histtype='stepfilled', color='b')
         plt.xlabel('Radius(mm)')
-        plt.ylabel('Number of Vertices')
+        plt.ylabel('Number density of Vertices')
         plt.title('Vertices Density by Radius')
 
     def draw_pe_hit_time(self, fig, ax):

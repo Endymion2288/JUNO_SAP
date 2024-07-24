@@ -35,8 +35,6 @@ with h5.File(args.geo, "r") as geo:
 # 输出 这里应该是对顶点个数的循环，然后输出到文件
 with h5.File(args.opt, "w") as opt:
     # 循环模拟
-    print("TODO: Event")
-
     Particle_Truth = np.zeros(args.n, dtype=[('EventID', '<i4'), ('x', '<f8'), ('y', '<f8'), ('z', '<f8'), ('p', '<f8')])
     Particle_Truth = VG.ParticleTruth_generate(utils.n_vertex, utils.Ri)
 
@@ -48,7 +46,8 @@ with h5.File(args.opt, "w") as opt:
     PETruth = np.zeros(Particle_Truth['EventID'].shape[0], Photon_Truth['photonID'].shape[0], Photon_Truth['genTime'].shape[0], dtype=PET_truth_dtype)
     PETruth, _ = PDM.calculate_photon_time(Particle_Truth, Photon_Truth)
 
-    for i in tqdm(range(args.n)):
-        pass
+    opt['ParticleTruth'] = ParticleTruth
+    opt['PETruth'] = PETruth
+    # for i in tqdm(range(args.n)):
+    #     pass
 
-    print("TODO: Write opt file")
