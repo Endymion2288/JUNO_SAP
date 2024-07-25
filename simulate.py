@@ -46,7 +46,7 @@ with h5.File(args.opt, "w") as opt:
     PETruth = np.zeros(Particle_Truth['EventID'].shape[0], Photon_Truth['photonID'].shape[0], Photon_Truth['genTime'].shape[0], dtype=PET_truth_dtype)
     PETruth, _ = PDM.calculate_photon_time(Particle_Truth, Photon_Truth)
 
-    opt['ParticleTruth'] = ParticleTruth
+    opt['ParticleTruth'] = Particle_Truth
     opt['PETruth'] = PETruth
     # for i in tqdm(range(args.n)):
     #     pass
