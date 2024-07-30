@@ -44,7 +44,7 @@ with h5.File(args.opt, "w") as opt:
 
     PET_truth_dtype = [('EventID', '<i4'), ('ChannalID', '<i4'), ('PETime', '<f8')]
     PETruth = np.zeros(Particle_Truth['EventID'].shape[0], Photon_Truth['photonID'].shape[0], Photon_Truth['genTime'].shape[0], dtype=PET_truth_dtype)
-    PETruth, _ = PDM.calculate_photon_time(Particle_Truth, Photon_Truth)
+    PETruth = PDM.calculate_photon_time(Particle_Truth, Photon_Truth)
 
     opt['ParticleTruth'] = Particle_Truth
     opt['PETruth'] = PETruth

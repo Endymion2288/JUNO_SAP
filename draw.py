@@ -2,6 +2,7 @@ import h5py as h5
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
+import rpy2.robjects as robjects
 
 
 # 该类在测试时会用到，请不要私自修改函数签名，后果自负
@@ -49,6 +50,7 @@ class Drawer:
         plt.title('PE Hit Time Distribution')
 
     def draw_probe(self, fig, ax):
+        from scripts import Vertex_Generation as VG
         def blur_matrix(matrix):
             """
             对输入的矩阵进行模糊化处理，每个元素变成其周围3*3的方格的平均值，包括边界处理。
@@ -66,6 +68,32 @@ class Drawer:
             return blurred_matrix
         print("TODO: Draw probe R(r, theta)")
         # 生成并绘制Probe函数
+
+        #从photon_truth中读取数据
+        robjects.panda2ri.activate()
+
+        r_code = """
+        library(dplyr)
+        library(rhdf5)
+
+        ParticalTruth <- h5read("PhotonTruth.h5", "ParticleTruth")
+        PETruth <- h5read("PETruth.h5", "PETruth")
+
+        result <- merge(ParticalTruth, PETruth, by="EventID") %>%
+            group_by(EventID) %>%
+            summarize(PhotonCount=n())
+
+        df <- data.frame(result)
+        """
+        robjects.r(r_code)
+        r_df = robjects.r("df")
+        df = robjects.pandas2ri.ri2py(r_df)
+        
+        x = df["x"]
+        y = df["y"]
+        z = df["z"]
+        R = df["PhotonCount"]
+        r_values, theta_values, _ = VG.spherical_to_cartesian(x, y, z)
         r, theta = np.meshgrid(r_values, theta_values)
         R = np.log10(R+1)
         # 数据读入待完善

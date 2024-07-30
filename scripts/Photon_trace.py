@@ -371,7 +371,7 @@ def hit_and_distance(radius_vertex_init, theta_vertex_init, theta_photon_init, p
 
     distance_refr[judge_refr_only] = np.sqrt((x_hit-x_refr)**2+(y_hit-y_refr)**2)
 
-    return judge_refr_only, distance_pre_refr, distance_refr
+    return distance_pre_refr, distance_refr
 
 
 

@@ -26,6 +26,7 @@ def generate_photon_direction(photon_number):
     """
     生成10000个随机的光子方向，返回theta, phi
     """
+    np.random.seed(0)
     theta = np.random.uniform(0, np.pi, photon_number)
     phi = np.random.uniform(0, 2*np.pi, photon_number)
     return theta, phi
@@ -44,19 +45,18 @@ def calculate_photon_time(Particle_Truth, Photon_Truth):
     输入：顶点必要信息
     输出：每个对应光子击中的时间
     '''
-    vertex_r, vertex_theta, vertex_phi = VG.cartesian_to_spherical(Particle_Truth['x'], Particle_Truth['y'], Particle_Truth['z'])
-
-    theta_photon, phi_photon = generate_photon_direction(Photon_Truth['photonID'].shape[0])
-
-    jud1, distance_pre_refr, distance_refr = hit_and_distance(vertex_r, vertex_theta, theta_photon, phi_photon)
-
+    vertex_r, vertex_theta, _ = VG.cartesian_to_spherical(Particle_Truth['x'], Particle_Truth['y'], Particle_Truth['z'])
     PET_truth_dtype = [('EventID', '<i4'), ('ChannalID', '<i4'), ('PETime', '<f8')]
     PETruth = np.zeros(Particle_Truth['EventID'].shape[0], Photon_Truth['photonID'].shape[0], Photon_Truth['genTime'].shape[0], dtype=PET_truth_dtype)
     PETruth['EventID'] = Photon_Truth['EventID']
     PETruth['ChannalID'] = np.ones(Photon_Truth['photonID'].shape[0])
-    PETruth['PETime'] = Photon_Truth['genTime'] + distance_pre_refr / utils.c_0 / utils.n_glass + distance_refr / utils.c_0 / utils.n_water
 
-    return PETruth, np.sum(jud1)
+    for i in range(Photon_Truth['photonID'].shape[0]):
+        theta_photon, phi_photon = generate_photon_direction(Photon_Truth['photonID'].shape[0])
+        distance_pre_refr, distance_refr = hit_and_distance(vertex_r[i], vertex_theta[i], theta_photon, phi_photon)
+        PETruth['PETime'][i] = Photon_Truth['genTime'] + distance_pre_refr / utils.c_0 / utils.n_glass + distance_refr / utils.c_0 / utils.n_water
+
+    return PETruth
 
 
 def generate_probe_function():
