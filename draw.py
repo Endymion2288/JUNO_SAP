@@ -13,7 +13,7 @@ class Drawer:
         self.geo = geo["Geometry"]
 
     def draw_vertices_density(self, fig, ax):
-        print("TODO: Draw vertices density by radius")
+        print("生成顶点密度的直方图中")
         x_array = self.simtruth["x"]
         y_array = self.simtruth["y"]
         z_array = self.simtruth["z"]
@@ -40,7 +40,7 @@ class Drawer:
         plt.title('Vertices Density by Radius')
 
     def draw_pe_hit_time(self, fig, ax):
-        print("TODO: Draw histogram of PE hit time")
+        print("生成PE hit time的直方图中")
         petime_array = self.petruth["PETime"]
         max_value = np.max(petime_array)
         rounded_max_value = np.ceil(max_value)
@@ -66,7 +66,7 @@ class Drawer:
                     blurred_matrix[i, j] = np.mean(padded_matrix[i:i+3, j:j+3])
 
             return blurred_matrix
-        print("TODO: Draw probe R(r, theta)")
+        print("绘制Probe函数中")
         # 生成并绘制Probe函数
 
         #从photon_truth中读取数据

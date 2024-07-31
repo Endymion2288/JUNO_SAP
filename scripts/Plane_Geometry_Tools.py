@@ -1,4 +1,7 @@
 import numpy as np
+'''
+本程序包括一些平面几何计算的函数
+'''
 
 def line_circle_intersection(A, B, C, radius):
     """

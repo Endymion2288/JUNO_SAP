@@ -1,8 +1,9 @@
 import numpy as np
-import matplotlib.pyplot as plt
-from mpl_toolkits.mplot3d import Axes3D
 import math
 from . import utils
+'''
+本程序包括转换坐标系，生成顶点，生成光子时间的函数
+'''
 
 def cartesian_to_spherical(x, y, z):
     """
@@ -37,10 +38,14 @@ def spherical_to_cartesian(r, theta, phi):
 
 def generate_vertices(n_vertices, radius):
     """
-    使用球坐标生成均匀分布的顶点，接受两个参数:
-    n_vertices: 需要生成的顶点数量，通常取4000
-    radius: 生成范围的半径，这里是液闪球的半径，通常取17.71
-    输出三个数组，包含生成的点的坐标
+    使用球坐标生成均匀分布的顶点
+
+	输入：
+    n_vertices: 需要生成的顶点数量
+    radius: 生成范围的半径，这里是液闪球的半径
+
+    输出：
+	生成的点的坐标（数组）
     """
     phi = np.random.uniform(0, 2 * np.pi, n_vertices)
     costheta = np.random.uniform(-1, 1, n_vertices)
@@ -56,12 +61,21 @@ def generate_vertices(n_vertices, radius):
 def ParticleTruth_generate(n_vertices, radius):
 	"""
 	生成顶点表格
+
+	输入：
+	n_vertices: 顶点数量
+	radius: 生成范围的半径，这里是液闪球的半径
+
+	输出：
+	Particle_Truth: 顶点表格
+	格式如下：
 	EventID: 事件编号        '<i4'
 	x:       顶点坐标x/mm    '<f8'
 	y:       顶点坐标y/mm    '<f8'
 	z:       顶点坐标z/mm    '<f8'
 	p:       顶点动量/MeV    '<f8'
 	"""
+	print("正在生成顶点表格")
 	x, y, z = generate_vertices(n_vertices, radius)
 	
 	Particle_Truth = np.zeros(n_vertices, dtype=[('EventID', '<i4'), ('x', '<f8'), ('y', '<f8'), ('z', '<f8'), ('p', '<f8')])
@@ -76,6 +90,13 @@ def ParticleTruth_generate(n_vertices, radius):
 def photon_generate(n_vertices):
 	'''
 	生成每个顶点的光子表格
+
+	输入：
+	n_vertices: 顶点数量
+
+	输出：
+	Photon_Truth: 光子表格
+	格式如下：
 	EventID:  事件编号                       '<i4'
 	PhotonID: 光子编号（每个事件单独编号）   '<i4'
 	GenTime:  从顶点产生到光子产生的时间/ns  '<f8'
@@ -83,8 +104,12 @@ def photon_generate(n_vertices):
 	def expectation(t):
 		'''
 		README中的lambda(t)，非齐次泊松过程的期望
-		输入：时间t
-		输出：期望值
+
+		输入：
+		时间t
+
+		输出：
+		期望值lambda(t)
 		'''
 		return (math.exp(-t/TAU_d)*(1-math.exp(-t/TAU_r))* NORM_FACTOR)
 		
@@ -92,10 +117,19 @@ def photon_generate(n_vertices):
 		'''
 		将输入的浮点数时间t转换为整数时间，然后进行线性插值
 		弥补离散化计算带来的误差
+
+		输入：
+		t: 时间
+		expect_list: 期望值
+		PRECISION: 时间差分精度
+
+		输出：
+		线性插值结果
 		'''
 		floor = np.floor(t*PRECISION).astype(np.int64)
 		return (((t*PRECISION) - floor) * expect_list[floor] + (-(t*PRECISION) + floor + 1) * expect_list[floor+1])
 	
+	print("正在生成光子表格")
 	PRECISION = utils.PRECISION
 	T_MAX = utils.T_MAX
 	TAU_d = utils.TAU_d

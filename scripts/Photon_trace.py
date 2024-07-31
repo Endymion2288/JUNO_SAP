@@ -1,15 +1,17 @@
-import matplotlib.pyplot as plt
 import numpy as np
-from . import Plane_Geometry_Tools
 from Plane_Geometry_Tools import line_circle_intersection
 from Plane_Geometry_Tools import line_point_distance
 from Plane_Geometry_Tools import line_equation_from_point_and_angle
 from Plane_Geometry_Tools import line_angle_with_x_axis
 from Confirm_Plane import parameter_calculation
 import utils
+'''
+本程序用于处理光子的折射和反射的过程
+'''
 
-radius = 17.71     #液闪球半径 radius
-x_PMT = 0          # 要注意！
+radius = utils.Ri     #液闪球半径 radius
+x_PMT = 0          # 要注意！wxc已经将y_PMT变成magic number了
+delta = 1e-7 # 用于判断是否为0的阈值
 
 def restrict(theta):
     '''
@@ -78,7 +80,7 @@ def Photon_trace_refraction(A, B, C, up_down, y_init):
     beta = line_angle_with_x_axis(A, B)
     beta[up_down < 0] -= np.pi
     
-    x1,y1,x2,y2 = line_circle_intersection(A, B, C, 17.71)
+    x1,y1,x2,y2 = line_circle_intersection(A, B, C, utils.Ri)
 
     #### 这边因为计算精度有误差，有时候会犯错，不过概率很低，小于5%
     #if np.any([np.array_equal(arr, None) for arr in result_1]):
@@ -86,8 +88,8 @@ def Photon_trace_refraction(A, B, C, up_down, y_init):
     
     y_diff1 = (y1 - y_init) * up_down
 
-    y_refr = np.where(y_diff1 > 1e-7, y1, y2)
-    x_refr = np.where(y_diff1 > 1e-7, x1, x2)
+    y_refr = np.where(y_diff1 > delta, y1, y2)
+    x_refr = np.where(y_diff1 > delta, x1, x2)
     
     x_refr = x_refr.astype(np.float64)
     y_refr = y_refr.astype(np.float64)
@@ -96,8 +98,8 @@ def Photon_trace_refraction(A, B, C, up_down, y_init):
     alpha = np.arctan2(y_refr, x_refr)
     
     theta_inci = restrict1_2(beta - alpha)
-    n1 = 1.48
-    n2 = 1.33
+    n1 = utils.n_LS
+    n2 = utils.n_water
     theta_refr = calculate_refraction_angle(n1, theta_inci, n2)
     
     mask_total_internal_reflection = (theta_refr == "全反射")
@@ -138,12 +140,12 @@ def Photon_trace_reflection (A, B, C, up_down, y_init):
     beta = line_angle_with_x_axis(A, B)
     beta[up_down < 0] -= np.pi
 
-    x1, y1, x2, y2 = line_circle_intersection(A, B, C, 17.71)
+    x1, y1, x2, y2 = line_circle_intersection(A, B, C, utils.Ri)
 
     y_diff1 = (y1 - y_init) * up_down
 
-    y_refl = np.where(y_diff1 > 1e-7, y1, y2)
-    x_refl = np.where(y_diff1 > 1e-7, x1, x2)
+    y_refl = np.where(y_diff1 > delta, y1, y2)
+    x_refl = np.where(y_diff1 > delta, x1, x2)
     
     x_refl = x_refl.astype(np.float64)
     y_refl = y_refl.astype(np.float64)
@@ -217,125 +219,126 @@ def Process_refl_refr(r_vertex, theta_vertex, beta_vertex, y_PMT, radius_PMT):
 
     return hits_PMT
 
-def run_optical_process(radius_vertex_init, theta_vertex_init, theta_photon_init, phi_photon_init):
-    '''
-    注意一下范围：
-    theta：0到pi
-    phi：0到2pi
+# def run_optical_process(radius_vertex_init, theta_vertex_init, theta_photon_init, phi_photon_init):
+#     '''
+#     注意一下范围：
+#     theta：0到pi
+#     phi：0到2pi
 
-    输入：
-    radius_vertex_init, theta_vertex_init：顶点的坐标，认为是数字  ！！！
-    theta_photon_init, phi_photon_init：光线的参数，数组
+#     输入：
+#     radius_vertex_init, theta_vertex_init：顶点的坐标，认为是数字  ！！！
+#     theta_photon_init, phi_photon_init：光线的参数，数组
 
-    输出：
-    希望输出四个数组judge_refr_only, judge_refl_refr, distance_refr_only, distance_refl_refr
-    judge_refr_only：仅折射能否打到
-    judge_refl_refr：反射+折射能否打到
-    distance_refr_only:折射抵达的距离
-    distance_refl_refr:反射折射抵达的距离
-    '''
+#     输出：
+#     希望输出四个数组judge_refr_only, judge_refl_refr, distance_refr_only, distance_refl_refr
+#     judge_refr_only：仅折射能否打到
+#     judge_refl_refr：反射+折射能否打到
+#     distance_refr_only:折射抵达的距离
+#     distance_refl_refr:反射折射抵达的距离
+#     '''
 
-    #先计算参数
-    radius = 17.71     
-    radius_vertex = radius_vertex_init   #顶点的半径是不会变的
-    radius_PMT, y_PMT, theta_vertex, beta_vertex = parameter_calculation(radius_vertex_init, theta_vertex_init, theta_photon_init, phi_photon_init)
-    #下面所以东西只有radius_vertex是数字
+#     #先计算参数
+#     radius = 17.71     
+#     radius_vertex = radius_vertex_init   #顶点的半径是不会变的
+#     radius_PMT, y_PMT, theta_vertex, beta_vertex = parameter_calculation(radius_vertex_init, theta_vertex_init, theta_photon_init, phi_photon_init)
+#     #下面所以东西只有radius_vertex是数字
 
-    # 判断能不能打到，并对打不到的情况直接赋予False
-    mask = (np.isnan(radius_PMT))
-    judge_refr_only = np.full(theta_vertex.shape,False,dtype=bool)
-    judge_refl_refr = np.full(theta_vertex.shape,False,dtype=bool)
+#     # 判断能不能打到，并对打不到的情况直接赋予False
+#     mask = (np.isnan(radius_PMT))
+#     judge_refr_only = np.full(theta_vertex.shape,False,dtype=bool)
+#     judge_refl_refr = np.full(theta_vertex.shape,False,dtype=bool)
    
-    #得到true or false的两个数组
-    judge_refr_only[~mask] = Process_refr_only(radius_vertex, theta_vertex[~mask], beta_vertex[~mask], y_PMT[~mask], radius_PMT[~mask])
-    judge_refl_refr[~mask] = Process_refl_refr(radius_vertex, theta_vertex[~mask], beta_vertex[~mask], y_PMT[~mask], radius_PMT[~mask])
+#     #得到true or false的两个数组
+#     judge_refr_only[~mask] = Process_refr_only(radius_vertex, theta_vertex[~mask], beta_vertex[~mask], y_PMT[~mask], radius_PMT[~mask])
+#     judge_refl_refr[~mask] = Process_refl_refr(radius_vertex, theta_vertex[~mask], beta_vertex[~mask], y_PMT[~mask], radius_PMT[~mask])
     
 
-    # 顶点xy的坐标，注意如果没有值则赋nan   
-    x_vertex = radius_vertex * np.sin(theta_vertex)   
-    y_vertex = radius_vertex * np.cos(theta_vertex)   
+#     # 顶点xy的坐标，注意如果没有值则赋nan   
+#     x_vertex = radius_vertex * np.sin(theta_vertex)   
+#     y_vertex = radius_vertex * np.cos(theta_vertex)   
 
-    distance_refr_only = np.zeros_like(theta_vertex.shape)
-    distance_refl_refr = np.zeros_like(theta_vertex.shape)
+#     distance_refr_only = np.zeros_like(theta_vertex.shape)
+#     distance_refl_refr = np.zeros_like(theta_vertex.shape)
 
 
-    #对折射能达到的distance赋值
-    A_vertex, B_vertex, C_vertex = line_equation_from_point_and_angle(x_vertex[judge_refr_only],y_vertex[judge_refr_only],beta_vertex[judge_refr_only])
-    A_refr, B_refr, C_refr, _ = Photon_trace_refraction(A_vertex,B_vertex,C_vertex,beta_vertex[judge_refr_only],y_vertex[judge_refr_only])
-    x1, y1, x2, y2 = line_circle_intersection(A_vertex, B_vertex, C_vertex, radius)
-    x_refr = np.where((y1 - y_vertex[judge_refr_only]) * beta_vertex[judge_refr_only] > 1e-7, x1, x2)
-    y_refr = np.where((y1 - y_vertex[judge_refr_only]) * beta_vertex[judge_refr_only] > 1e-7, y1, y2)
-    x1, y1, x2, y2 = line_circle_intersection(A_refr, B_refr, C_refr + B_refr*y_PMT[judge_refr_only], radius_PMT[judge_refr_only])
-    x_hit = np.where(y1<y2,x1,x2)
-    y_hit = np.where(y1<y2,y1+y_PMT[judge_refr_only],y2+y_PMT[judge_refr_only])
-    distance_refr_only[judge_refr_only] = np.sqrt((x_refr-x_vertex[judge_refr_only])**2+(y_refr-y_vertex[judge_refr_only])**2) + np.sqrt((x_hit-x_refr)**2+(y_hit-y_refr)**2)
+#     #对折射能达到的distance赋值
+#     A_vertex, B_vertex, C_vertex = line_equation_from_point_and_angle(x_vertex[judge_refr_only],y_vertex[judge_refr_only],beta_vertex[judge_refr_only])
+#     A_refr, B_refr, C_refr, _ = Photon_trace_refraction(A_vertex,B_vertex,C_vertex,beta_vertex[judge_refr_only],y_vertex[judge_refr_only])
+#     x1, y1, x2, y2 = line_circle_intersection(A_vertex, B_vertex, C_vertex, radius)
+#     x_refr = np.where((y1 - y_vertex[judge_refr_only]) * beta_vertex[judge_refr_only] > 1e-7, x1, x2)
+#     y_refr = np.where((y1 - y_vertex[judge_refr_only]) * beta_vertex[judge_refr_only] > 1e-7, y1, y2)
+#     x1, y1, x2, y2 = line_circle_intersection(A_refr, B_refr, C_refr + B_refr*y_PMT[judge_refr_only], radius_PMT[judge_refr_only])
+#     x_hit = np.where(y1<y2,x1,x2)
+#     y_hit = np.where(y1<y2,y1+y_PMT[judge_refr_only],y2+y_PMT[judge_refr_only])
+#     distance_refr_only[judge_refr_only] = np.sqrt((x_refr-x_vertex[judge_refr_only])**2+(y_refr-y_vertex[judge_refr_only])**2) + np.sqrt((x_hit-x_refr)**2+(y_hit-y_refr)**2)
     
-    #对反射再折射的distance赋值
-    A_vertex, B_vertex, C_vertex = line_equation_from_point_and_angle(x_vertex[judge_refl_refr], y_vertex[judge_refl_refr], beta_vertex[judge_refl_refr])
-    x1, y1, x2, y2 = line_circle_intersection(A_vertex, B_vertex, C_vertex, radius)
-    x_refr = np.where((y1 - y_vertex[judge_refr_only]) * beta_vertex[judge_refr_only] > 1e-7, x1, x2)
-    y_refr = np.where((y1 - y_vertex[judge_refr_only]) * beta_vertex[judge_refr_only] > 1e-7, y1, y2)
-    A_refl, B_refl, C_refl, angle_of_refl, y_refl = Photon_trace_reflection(A_vertex, B_vertex, C_vertex, beta_vertex[judge_refr_only], y_vertex[judge_refr_only])
-    x1, y1, x2, y2 = line_circle_intersection(A_refl, B_refl, C_refl, radius)
-    x_refl = np.where((y1 - y_refr) * angle_of_refl > 1e-7, x1, x2)
-    y_refl = np.where((y1 - y_refr) * angle_of_refl > 1e-7, y1, y2)
-    A_refr2, B_refr2, C_refr2,_ = Photon_trace_refraction(A_refl, B_refl, C_refl, angle_of_refl, y_refr)
-    x1, y1, x2, y2 = line_circle_intersection(A_refr2, B_refr2, C_refr2 + B_refr2*y_PMT[judge_refl_refr], radius_PMT[judge_refl_refr])
-    x_hit = np.where(y1<y2,x1,x2)
-    y_hit = np.where(y1<y2,y1+y_PMT[judge_refr_only],y2+y_PMT[judge_refr_only])
-    distance_refl_refr[judge_refr_only] += np.sqrt((x_refr-x_vertex[judge_refr_only])**2+(y_refr-y_vertex[judge_refr_only])**2)
-    distance_refl_refr[judge_refr_only] += np.sqrt((x_refl-x_refr)**2+(y_refl-y_refr)**2)
-    distance_refl_refr[judge_refr_only] += np.sqrt((x_hit-x_refl)**2+(y_hit-y_refl)**2)
+#     #对反射再折射的distance赋值
+#     A_vertex, B_vertex, C_vertex = line_equation_from_point_and_angle(x_vertex[judge_refl_refr], y_vertex[judge_refl_refr], beta_vertex[judge_refl_refr])
+#     x1, y1, x2, y2 = line_circle_intersection(A_vertex, B_vertex, C_vertex, radius)
+#     x_refr = np.where((y1 - y_vertex[judge_refr_only]) * beta_vertex[judge_refr_only] > 1e-7, x1, x2)
+#     y_refr = np.where((y1 - y_vertex[judge_refr_only]) * beta_vertex[judge_refr_only] > 1e-7, y1, y2)
+#     A_refl, B_refl, C_refl, angle_of_refl, y_refl = Photon_trace_reflection(A_vertex, B_vertex, C_vertex, beta_vertex[judge_refr_only], y_vertex[judge_refr_only])
+#     x1, y1, x2, y2 = line_circle_intersection(A_refl, B_refl, C_refl, radius)
+#     x_refl = np.where((y1 - y_refr) * angle_of_refl > 1e-7, x1, x2)
+#     y_refl = np.where((y1 - y_refr) * angle_of_refl > 1e-7, y1, y2)
+#     A_refr2, B_refr2, C_refr2,_ = Photon_trace_refraction(A_refl, B_refl, C_refl, angle_of_refl, y_refr)
+#     x1, y1, x2, y2 = line_circle_intersection(A_refr2, B_refr2, C_refr2 + B_refr2*y_PMT[judge_refl_refr], radius_PMT[judge_refl_refr])
+#     x_hit = np.where(y1<y2,x1,x2)
+#     y_hit = np.where(y1<y2,y1+y_PMT[judge_refr_only],y2+y_PMT[judge_refr_only])
+#     distance_refl_refr[judge_refr_only] += np.sqrt((x_refr-x_vertex[judge_refr_only])**2+(y_refr-y_vertex[judge_refr_only])**2)
+#     distance_refl_refr[judge_refr_only] += np.sqrt((x_refl-x_refr)**2+(y_refl-y_refr)**2)
+#     distance_refl_refr[judge_refr_only] += np.sqrt((x_hit-x_refl)**2+(y_hit-y_refl)**2)
 
-    return judge_refr_only, judge_refl_refr, distance_refr_only, distance_refl_refr
+#     return judge_refr_only, judge_refl_refr, distance_refr_only, distance_refl_refr
 
-def simplized_run_optical_process(radius_vertex_init, theta_vertex_init, theta_photon_init, phi_photon_init):
-    '''
-    上面一个函数的精简版
-    注意一下范围：
-    theta：0到pi
-    phi：0到2pi
+# def simplized_run_optical_process(radius_vertex_init, theta_vertex_init, theta_photon_init, phi_photon_init):
+#     '''
+#     上面一个函数的精简版
+#     注意一下范围：
+#     theta：0到pi
+#     phi：0到2pi
 
-    输入：
-    radius_vertex_init, theta_vertex_init：顶点的坐标，认为是数字  ！！！
-    theta_photon_init, phi_photon_init：光线的参数，数组
+#     输入：
+#     radius_vertex_init, theta_vertex_init：顶点的坐标，认为是数字  ！！！
+#     theta_photon_init, phi_photon_init：光线的参数，数组
 
-    输出：
-    输出两个数组，分别反映折射有没有打到，反射有没有打到
-    '''
-    radius_vertex = radius_vertex_init   #顶点的半径是不会变的
-    radius_PMT, y_PMT, theta_vertex, beta_vertex = parameter_calculation(radius_vertex_init, theta_vertex_init, theta_photon_init, phi_photon_init)
-    #下面所以东西只有radius_vertex是数字
+#     输出：
+#     输出两个数组，分别反映折射有没有打到，反射有没有打到
+#     '''
+#     radius_vertex = radius_vertex_init   #顶点的半径是不会变的
+#     radius_PMT, y_PMT, theta_vertex, beta_vertex = parameter_calculation(radius_vertex_init, theta_vertex_init, theta_photon_init, phi_photon_init)
+#     #下面所以东西只有radius_vertex是数字
 
-    # 判断能不能打到，并对打不到的情况直接赋予False
-    mask = (np.isnan(radius_PMT))
+#     # 判断能不能打到，并对打不到的情况直接赋予False
+#     mask = (np.isnan(radius_PMT))
 
-    judge_refr_only = np.full(theta_vertex.shape,False,dtype=bool)
-    judge_refl_refr = np.full(theta_vertex.shape,False,dtype=bool)
+#     judge_refr_only = np.full(theta_vertex.shape,False,dtype=bool)
+#     judge_refl_refr = np.full(theta_vertex.shape,False,dtype=bool)
    
-    # 顶点xy的坐标，注意如果没有值则赋nan   
-    x_vertex = radius_vertex * np.sin(theta_vertex)   
-    y_vertex = radius_vertex * np.cos(theta_vertex)   
+#     # 顶点xy的坐标，注意如果没有值则赋nan   
+#     x_vertex = radius_vertex * np.sin(theta_vertex)   
+#     y_vertex = radius_vertex * np.cos(theta_vertex)   
 
-    judge_refr_only[~mask] = Process_refr_only(radius_vertex, theta_vertex[~mask], beta_vertex[~mask], y_PMT[~mask], radius_PMT[~mask])
-    judge_refl_refr[~mask] = Process_refl_refr(radius_vertex, theta_vertex[~mask], beta_vertex[~mask], y_PMT[~mask], radius_PMT[~mask])
-    return judge_refr_only, judge_refl_refr
+#     judge_refr_only[~mask] = Process_refr_only(radius_vertex, theta_vertex[~mask], beta_vertex[~mask], y_PMT[~mask], radius_PMT[~mask])
+#     judge_refl_refr[~mask] = Process_refl_refr(radius_vertex, theta_vertex[~mask], beta_vertex[~mask], y_PMT[~mask], radius_PMT[~mask])
+#     return judge_refr_only, judge_refl_refr
 
 def hit_and_distance(radius_vertex_init, theta_vertex_init, theta_photon_init, phi_photon_init):
     '''
-    注意一下范围：
+    判断光子是否打中PMT，以及计算打中时光子走过的距离
+
+    参数取值范围：
     theta：0到pi
     phi：0到2pi
 
     输入：
-    radius_vertex_init, theta_vertex_init：顶点的坐标，认为是数字  ！！！
-    theta_photon_init, phi_photon_init：光线的参数，数组
+    radius_vertex_init, theta_vertex_init：（单个）顶点的坐标
+    theta_photon_init, phi_photon_init：光线的参数（数组）
 
     输出：
-    输出三个数组judge_refr_only, distance_pre_refr, distance_refr
-    judge_refr_only：折射能否打到
     distance_pre_refr:折射前的距离
     distance_refr:折射到击中的距离
+    没打中的地方赋值为nan
     '''
     #先计算参数
     radius = utils.Ri    
@@ -348,6 +351,7 @@ def hit_and_distance(radius_vertex_init, theta_vertex_init, theta_photon_init, p
     judge_refr_only = np.full(theta_vertex.shape,False,dtype=bool)
 
     #得到true or false的两个数组
+    #只考虑第一次折射出的光线
     judge_refr_only[~mask] = Process_refr_only(radius_vertex, theta_vertex[~mask], beta_vertex[~mask], y_PMT[~mask], radius_PMT[~mask])
 
     # 顶点xy的坐标，注意如果没有值则赋nan   
@@ -361,8 +365,8 @@ def hit_and_distance(radius_vertex_init, theta_vertex_init, theta_photon_init, p
     A_vertex, B_vertex, C_vertex = line_equation_from_point_and_angle(x_vertex[judge_refr_only],y_vertex[judge_refr_only],beta_vertex[judge_refr_only])
     A_refr, B_refr, C_refr, _ = Photon_trace_refraction(A_vertex,B_vertex,C_vertex,beta_vertex[judge_refr_only],y_vertex[judge_refr_only])
     x1, y1, x2, y2 = line_circle_intersection(A_vertex, B_vertex, C_vertex, radius)
-    x_refr = np.where((y1 - y_vertex[judge_refr_only]) * beta_vertex[judge_refr_only] > 1e-7, x1, x2)
-    y_refr = np.where((y1 - y_vertex[judge_refr_only]) * beta_vertex[judge_refr_only] > 1e-7, y1, y2)
+    x_refr = np.where((y1 - y_vertex[judge_refr_only]) * beta_vertex[judge_refr_only] > delta, x1, x2)
+    y_refr = np.where((y1 - y_vertex[judge_refr_only]) * beta_vertex[judge_refr_only] > delta, y1, y2)
     x1, y1, x2, y2 = line_circle_intersection(A_refr, B_refr, C_refr + B_refr*y_PMT[judge_refr_only], radius_PMT[judge_refr_only])
     x_hit = np.where(y1<y2,x1,x2)
     y_hit = np.where(y1<y2,y1+y_PMT[judge_refr_only],y2+y_PMT[judge_refr_only])

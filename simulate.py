@@ -26,7 +26,7 @@ import numpy as np
 #       DATASPACE  SIMPLE { ( 43212 ) / ( 43212 ) }
 #       DATA {
 with h5.File(args.geo, "r") as geo:
-    print("TODO: Deal with geometry file")
+    print("读入geo.h5文件")
     Geo_Truth = np.zeros(len(geo), dtype=[('ChannelID', '<u4'), ('theta', '<f4'), ('phi', '<f4')])
     Geo_Truth['ChannelID'] = geo['ChannelID']
     Geo_Truth['theta'] = geo['theta']
@@ -35,6 +35,7 @@ with h5.File(args.geo, "r") as geo:
 # 输出 这里应该是对顶点个数的循环，然后输出到文件
 with h5.File(args.opt, "w") as opt:
     # 循环模拟
+    print("生成模拟数据中")
     Particle_Truth = np.zeros(args.n, dtype=[('EventID', '<i4'), ('x', '<f8'), ('y', '<f8'), ('z', '<f8'), ('p', '<f8')])
     Particle_Truth = VG.ParticleTruth_generate(utils.n_vertex, utils.Ri)
 
