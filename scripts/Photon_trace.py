@@ -1,10 +1,7 @@
 import numpy as np
-from Plane_Geometry_Tools import line_circle_intersection
-from Plane_Geometry_Tools import line_point_distance
-from Plane_Geometry_Tools import line_equation_from_point_and_angle
-from Plane_Geometry_Tools import line_angle_with_x_axis
-from Confirm_Plane import parameter_calculation
-import utils
+from . import Plane_Geometry_Tools as PGT
+from . import Confirm_Plane as CP
+from. import utils
 '''
 本程序用于处理光子的折射和反射的过程
 '''
@@ -77,10 +74,10 @@ def Photon_trace_refraction(A, B, C, up_down, y_init):
     ----->   完全、彻底的数组操作
     ----->   如果是全反射，对应返回结果全是nan
     '''
-    beta = line_angle_with_x_axis(A, B)
+    beta = PGT.line_angle_with_x_axis(A, B)
     beta[up_down < 0] -= np.pi
     
-    x1,y1,x2,y2 = line_circle_intersection(A, B, C, utils.Ri)
+    x1,y1,x2,y2 = PGT.line_circle_intersection(A, B, C, utils.Ri)
 
     #### 这边因为计算精度有误差，有时候会犯错，不过概率很低，小于5%
     #if np.any([np.array_equal(arr, None) for arr in result_1]):
@@ -108,7 +105,7 @@ def Photon_trace_refraction(A, B, C, up_down, y_init):
     
     angle_of_refr = restrict(alpha + theta_refr_num)
     
-    A_refr, B_refr, C_refr = line_equation_from_point_and_angle(x_refr, y_refr, angle_of_refr)
+    A_refr, B_refr, C_refr = PGT.line_equation_from_point_and_angle(x_refr, y_refr, angle_of_refr)
     
     # 这一步貌似没必要：确保把全反射的地方全改成nan
     A_refr = np.where(mask_total_internal_reflection, np.nan, A_refr)
@@ -137,10 +134,10 @@ def Photon_trace_reflection (A, B, C, up_down, y_init):
 
     ----->   完全、彻底的数组操作
     '''
-    beta = line_angle_with_x_axis(A, B)
+    beta = PGT.line_angle_with_x_axis(A, B)
     beta[up_down < 0] -= np.pi
 
-    x1, y1, x2, y2 = line_circle_intersection(A, B, C, utils.Ri)
+    x1, y1, x2, y2 = PGT.line_circle_intersection(A, B, C, utils.Ri)
 
     y_diff1 = (y1 - y_init) * up_down
 
@@ -156,7 +153,7 @@ def Photon_trace_reflection (A, B, C, up_down, y_init):
     angle_of_refl = restrict(alpha - theta_inci)
     angle_of_refl -= np.pi * np.sign(angle_of_refl)
 
-    A_refl, B_refl, C_refl = line_equation_from_point_and_angle(x_refl, y_refl, angle_of_refl)
+    A_refl, B_refl, C_refl = PGT.line_equation_from_point_and_angle(x_refl, y_refl, angle_of_refl)
 
     return A_refl, B_refl, C_refl, angle_of_refl, y_refl
 
@@ -177,13 +174,13 @@ def Process_refr_only(r_vertex, theta_vertex, beta_vertex, y_PMT, radius_PMT):
     '''
     x_vertex = r_vertex * np.sin(theta_vertex)
     y_vertex = r_vertex * np.cos(theta_vertex)
-    A_vertex, B_vertex, C_vertex = line_equation_from_point_and_angle(x_vertex, y_vertex, beta_vertex)
+    A_vertex, B_vertex, C_vertex = PGT.line_equation_from_point_and_angle(x_vertex, y_vertex, beta_vertex)
     up_down = beta_vertex
 
     A_refr, B_refr, C_refr, angle_of_refr = Photon_trace_refraction(A_vertex, B_vertex, C_vertex, up_down, y_vertex)
     
     y_PMT_array = np.full(A_refr.shape, y_PMT)
-    distances = line_point_distance(A_refr, B_refr, C_refr, y_PMT_array)
+    distances = PGT.line_point_distance(A_refr, B_refr, C_refr, y_PMT_array)
     hits_PMT = (distances <= radius_PMT) & (angle_of_refr > 0)
 
     return hits_PMT        # 最终版本这里变成了hits_PMT   也就是后面别忘了再加一个求和
@@ -203,7 +200,7 @@ def Process_refl_refr(r_vertex, theta_vertex, beta_vertex, y_PMT, radius_PMT):
     # 计算光线出射的直线方程
     x_vertex = r_vertex * np.sin(theta_vertex)
     y_vertex = r_vertex * np.cos(theta_vertex)
-    A_vertex, B_vertex, C_vertex = line_equation_from_point_and_angle(x_vertex, y_vertex, beta_vertex)
+    A_vertex, B_vertex, C_vertex = PGT.line_equation_from_point_and_angle(x_vertex, y_vertex, beta_vertex)
     up_down = beta_vertex
 
     #计算光线反射的情况
@@ -214,7 +211,7 @@ def Process_refl_refr(r_vertex, theta_vertex, beta_vertex, y_PMT, radius_PMT):
 
     #判断能否打到PMT
     y_PMT_array = np.full(A_refr.shape, y_PMT)
-    distances = line_point_distance(A_refr, B_refr, C_refr, y_PMT_array)
+    distances = PGT.line_point_distance(A_refr, B_refr, C_refr, y_PMT_array)
     hits_PMT = (distances <= radius_PMT) & (angle_of_refr > 0)
 
     return hits_PMT
@@ -343,7 +340,7 @@ def hit_and_distance(radius_vertex_init, theta_vertex_init, theta_photon_init, p
     #先计算参数
     radius = utils.Ri    
     radius_vertex = radius_vertex_init   #顶点的半径是不会变的
-    radius_PMT, y_PMT, theta_vertex, beta_vertex = parameter_calculation(radius_vertex_init, theta_vertex_init, theta_photon_init, phi_photon_init)
+    radius_PMT, y_PMT, theta_vertex, beta_vertex = CP.parameter_calculation(radius_vertex_init, theta_vertex_init, theta_photon_init, phi_photon_init)
     #下面所以东西只有radius_vertex是数字
 
     # 判断能不能打到，并对打不到的情况直接赋予False
@@ -362,12 +359,12 @@ def hit_and_distance(radius_vertex_init, theta_vertex_init, theta_photon_init, p
     distance_refr = np.zeros_like(theta_vertex.shape)
 
     #对折射能达到的distance赋值
-    A_vertex, B_vertex, C_vertex = line_equation_from_point_and_angle(x_vertex[judge_refr_only],y_vertex[judge_refr_only],beta_vertex[judge_refr_only])
+    A_vertex, B_vertex, C_vertex = PGT.line_equation_from_point_and_angle(x_vertex[judge_refr_only],y_vertex[judge_refr_only],beta_vertex[judge_refr_only])
     A_refr, B_refr, C_refr, _ = Photon_trace_refraction(A_vertex,B_vertex,C_vertex,beta_vertex[judge_refr_only],y_vertex[judge_refr_only])
-    x1, y1, x2, y2 = line_circle_intersection(A_vertex, B_vertex, C_vertex, radius)
+    x1, y1, x2, y2 = PGT.line_circle_intersection(A_vertex, B_vertex, C_vertex, radius)
     x_refr = np.where((y1 - y_vertex[judge_refr_only]) * beta_vertex[judge_refr_only] > delta, x1, x2)
     y_refr = np.where((y1 - y_vertex[judge_refr_only]) * beta_vertex[judge_refr_only] > delta, y1, y2)
-    x1, y1, x2, y2 = line_circle_intersection(A_refr, B_refr, C_refr + B_refr*y_PMT[judge_refr_only], radius_PMT[judge_refr_only])
+    x1, y1, x2, y2 = PGT.line_circle_intersection(A_refr, B_refr, C_refr + B_refr*y_PMT[judge_refr_only], radius_PMT[judge_refr_only])
     x_hit = np.where(y1<y2,x1,x2)
     y_hit = np.where(y1<y2,y1+y_PMT[judge_refr_only],y2+y_PMT[judge_refr_only])
 

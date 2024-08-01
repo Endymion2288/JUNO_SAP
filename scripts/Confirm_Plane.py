@@ -1,5 +1,5 @@
 import numpy as np
-from Vertex_Generation import spherical_to_cartesian
+from . import Vertex_Generation as VG
 
 def restrict(theta):
     '''
@@ -79,8 +79,8 @@ def parameter_calculation(radius_vertex, theta_vertex, theta_photon, phi_photon)
     #phi_photon = np.array(phi_photon)
 
     # 计算法向量
-    x_vertex, y_vertex, z_vertex = spherical_to_cartesian(radius_vertex, theta_vertex, np.pi/2)
-    x_photon, y_photon, z_photon = spherical_to_cartesian(1, theta_photon, phi_photon)
+    x_vertex, y_vertex, z_vertex = VG.spherical_to_cartesian(radius_vertex, theta_vertex, np.pi/2)
+    x_photon, y_photon, z_photon = VG.spherical_to_cartesian(1, theta_photon, phi_photon)
     vector_vertex = np.array([x_vertex, y_vertex, z_vertex]).T
     vector_photon = np.array([x_photon, y_photon, z_photon]).T
 

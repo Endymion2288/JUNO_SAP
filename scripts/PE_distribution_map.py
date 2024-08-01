@@ -1,8 +1,9 @@
 import numpy as np
-from Photon_trace import hit_and_distance
-import utils
-import Vertex_Generation as VG
+from . import Photon_trace as PT
+from . import utils
+from . import Vertex_Generation as VG
 import numpy as np
+from tqdm import tqdm
 '''
 本程序用于计算光子打中探测器的时间和生成光子表格
 '''
@@ -65,9 +66,9 @@ def calculate_photon_time(Particle_Truth, Photon_Truth):
     PETruth['EventID'] = Photon_Truth['EventID']
     PETruth['ChannalID'] = np.ones(Photon_Truth['photonID'].shape[0]) #基础情况只考虑正上方PMT
 
-    for i in range(Photon_Truth['photonID'].shape[0]):
+    for i in tqdm(range(Photon_Truth['photonID'].shape[0])):
         theta_photon, phi_photon = generate_photon_direction(Photon_Truth['photonID'].shape[0])
-        distance_pre_refr, distance_refr = hit_and_distance(vertex_r[i], vertex_theta[i], theta_photon, phi_photon)
+        distance_pre_refr, distance_refr = PT.hit_and_distance(vertex_r[i], vertex_theta[i], theta_photon, phi_photon)
         if distance_pre_refr == None:
             PETruth['PETime'][i] = None
         else:
