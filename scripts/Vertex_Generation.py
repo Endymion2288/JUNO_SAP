@@ -1,5 +1,4 @@
 import numpy as np
-import math
 from . import utils
 '''
 本程序包括转换坐标系，生成顶点，生成光子时间的函数
@@ -111,7 +110,7 @@ def photon_generate(n_vertices):
 		输出：
 		期望值lambda(t)
 		'''
-		return (math.exp(-t/TAU_d)*(1-math.exp(-t/TAU_r))* NORM_FACTOR)
+		return (np.exp(-t/TAU_d)*(1-np.exp(-t/TAU_r))* NORM_FACTOR)
 		
 	def linear_intp(t, expect_list, PRECISION):
 		'''
@@ -150,15 +149,15 @@ def photon_generate(n_vertices):
 	i = 0
       
 	for event_id, photon_count in enumerate(photon_counts):
-		gen_times = np.sort(rng.random(photon_count) * T_MAX)
-		gen_times = gen_times[rng.random() < linear_intp(gen_times, expect_list, PRECISION)/max_expect]
-		fix_photon_count = gen_times.shape[0]
+		gen_time = np.sort(rng.random(photon_count) * T_MAX)
+		gen_time = gen_time[rng.random() < linear_intp(gen_time, expect_list, PRECISION)/max_expect]
+		fix_photon_count = gen_time.shape[0]
 		event_ids[i:i+fix_photon_count] = event_id
 		photon_ids[i:i+fix_photon_count] = np.arange(fix_photon_count)
-		gen_times[i:i+fix_photon_count] = gen_times
+		gen_times[i:i+fix_photon_count] = gen_time
 		i += fix_photon_count
 		
-	photon_truth_dtype = [('EventID', '<i4'), ('photonID', '<i4'), ('genTime', '<f8')]
+	photon_truth_dtype = [('EventID', '<i4'), ('PhotonID', '<i4'), ('GenTime', '<f8')]
 	Photon_Truth = np.zeros(i, dtype=photon_truth_dtype)
 	Photon_Truth['EventID'] = event_ids[:i]
 	Photon_Truth['PhotonID'] = photon_ids[:i]

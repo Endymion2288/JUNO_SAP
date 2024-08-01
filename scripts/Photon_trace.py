@@ -1,4 +1,5 @@
 import numpy as np
+import math
 from . import Plane_Geometry_Tools as PGT
 from . import Confirm_Plane as CP
 from. import utils
@@ -352,11 +353,11 @@ def hit_and_distance(radius_vertex_init, theta_vertex_init, theta_photon_init, p
     judge_refr_only[~mask] = Process_refr_only(radius_vertex, theta_vertex[~mask], beta_vertex[~mask], y_PMT[~mask], radius_PMT[~mask])
 
     # 顶点xy的坐标，注意如果没有值则赋nan   
-    x_vertex = radius_vertex * np.sin(theta_vertex)   
-    y_vertex = radius_vertex * np.cos(theta_vertex)   
+    x_vertex = np.array(radius_vertex * np.sin(theta_vertex), dtype=np.float64)
+    y_vertex = np.array(radius_vertex * np.cos(theta_vertex), dtype=np.float64)
 
-    distance_pre_refr = np.zeros_like(theta_vertex.shape)
-    distance_refr = np.zeros_like(theta_vertex.shape)
+    distance_pre_refr = np.zeros_like(theta_vertex)
+    distance_refr = np.zeros_like(theta_vertex)
 
     #对折射能达到的distance赋值
     A_vertex, B_vertex, C_vertex = PGT.line_equation_from_point_and_angle(x_vertex[judge_refr_only],y_vertex[judge_refr_only],beta_vertex[judge_refr_only])
@@ -368,9 +369,9 @@ def hit_and_distance(radius_vertex_init, theta_vertex_init, theta_photon_init, p
     x_hit = np.where(y1<y2,x1,x2)
     y_hit = np.where(y1<y2,y1+y_PMT[judge_refr_only],y2+y_PMT[judge_refr_only])
 
-    distance_pre_refr[judge_refr_only] = np.sqrt((x_vertex[judge_refr_only]-x_refr)**2+(y_vertex[judge_refr_only]-y_refr)**2)
+    distance_pre_refr[judge_refr_only] = np.sqrt(np.square(np.atleast_1d(x_vertex[judge_refr_only]-x_refr))+np.square(np.atleast_1d(y_vertex[judge_refr_only]-y_refr)))
 
-    distance_refr[judge_refr_only] = np.sqrt((x_hit-x_refr)**2+(y_hit-y_refr)**2)
+    distance_refr[judge_refr_only] = np.sqrt(np.square(np.atleast_1d(x_hit-x_refr))+np.square(np.atleast_1d(y_hit-y_refr)))
 
     return distance_pre_refr, distance_refr
 

@@ -62,17 +62,17 @@ def calculate_photon_time(Particle_Truth, Photon_Truth):
     print("正在计算光子打中探测器的时间")
     vertex_r, vertex_theta, _ = VG.cartesian_to_spherical(Particle_Truth['x'], Particle_Truth['y'], Particle_Truth['z'])
     PET_truth_dtype = [('EventID', '<i4'), ('ChannalID', '<i4'), ('PETime', '<f8')]
-    PETruth = np.zeros(Particle_Truth['EventID'].shape[0], Photon_Truth['photonID'].shape[0], Photon_Truth['genTime'].shape[0], dtype=PET_truth_dtype)
+    PETruth = np.empty((Particle_Truth['EventID'].shape[0], Photon_Truth['PhotonID'].shape[0], Photon_Truth['GenTime'].shape[0]), dtype=PET_truth_dtype)
     PETruth['EventID'] = Photon_Truth['EventID']
-    PETruth['ChannalID'] = np.ones(Photon_Truth['photonID'].shape[0]) #基础情况只考虑正上方PMT
+    PETruth['ChannalID'] = np.ones(Photon_Truth['PhotonID'].shape[0]) #基础情况只考虑正上方PMT
 
-    for i in tqdm(range(Photon_Truth['photonID'].shape[0])):
-        theta_photon, phi_photon = generate_photon_direction(Photon_Truth['photonID'].shape[0])
+    for i in tqdm(range(Photon_Truth['PhotonID'].shape[0])):
+        theta_photon, phi_photon = generate_photon_direction(Photon_Truth['PhotonID'].shape[0])
         distance_pre_refr, distance_refr = PT.hit_and_distance(vertex_r[i], vertex_theta[i], theta_photon, phi_photon)
-        if distance_pre_refr == None:
+        if not np.any(distance_pre_refr):
             PETruth['PETime'][i] = None
         else:
-            PETruth['PETime'][i] = Photon_Truth['genTime'] + distance_pre_refr / utils.c_0 / utils.n_glass + distance_refr / utils.c_0 / utils.n_water
+            PETruth['PETime'][i] = Photon_Truth['GenTime'] + distance_pre_refr / utils.c_0 / utils.n_glass + distance_refr / utils.c_0 / utils.n_water
 
     return PETruth
 
