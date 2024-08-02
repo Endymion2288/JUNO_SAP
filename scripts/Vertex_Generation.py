@@ -156,7 +156,7 @@ def photon_generate(n_vertices):
 		photon_ids[i:i+fix_photon_count] = np.arange(fix_photon_count)
 		gen_times[i:i+fix_photon_count] = gen_time
 		i += fix_photon_count
-		
+	print("all number of photons:", i)	
 	photon_truth_dtype = [('EventID', '<i4'), ('PhotonID', '<i4'), ('GenTime', '<f8')]
 	Photon_Truth = np.zeros(i, dtype=photon_truth_dtype)
 	Photon_Truth['EventID'] = event_ids[:i]

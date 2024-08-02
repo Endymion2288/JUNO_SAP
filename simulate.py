@@ -44,7 +44,7 @@ with h5.File(args.opt, "w") as opt:
     Photon_Truth = VG.photon_generate(args.n)
 
     PET_truth_dtype = [('EventID', '<i4'), ('ChannalID', '<i4'), ('PETime', '<f8')]
-    PETruth = np.empty((Particle_Truth['EventID'].shape[0], Photon_Truth['PhotonID'].shape[0], Photon_Truth['GenTime'].shape[0]), dtype=PET_truth_dtype)
+    PETruth = np.empty(args.n*utils.n_photon_max, dtype=PET_truth_dtype)
     PETruth = PDM.calculate_photon_time(Particle_Truth, Photon_Truth)
 
     opt['ParticleTruth'] = Particle_Truth

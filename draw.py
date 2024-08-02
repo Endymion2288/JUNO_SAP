@@ -5,6 +5,9 @@ from matplotlib.backends.backend_pdf import PdfPages
 import rpy2.robjects as robjects
 from rpy2.robjects import pandas2ri
 import pandas as pd
+from scripts import utils
+import math
+import matplotlib.colors as colors
 
 
 # 该类在测试时会用到，请不要私自修改函数签名，后果自负
@@ -48,8 +51,7 @@ class Drawer:
         petime_array = self.petruth["PETime"]
         max_value = np.max(petime_array)
         rounded_max_value = np.ceil(max_value)
-        print("petime_array:", petime_array[0][0])
-        ax.hist(petime_array[0][0], bins=100, range=(0, rounded_max_value), histtype='stepfilled', color='b')
+        ax.hist(petime_array, bins=100, range=(0, rounded_max_value), histtype='stepfilled', color='b')
         plt.xlabel('Time(ns)')
         plt.ylabel('Number of PE')
         plt.title('PE Hit Time Distribution')
@@ -78,12 +80,13 @@ class Drawer:
         #从photon_truth中读取数据
         pandas2ri.activate()
         robjects.r("library(dplyr)")
-        print("type of self.petruth:", type(self.petruth))
-        print("type of self.simtruth:", type(self.simtruth))
-        r_PETruth = pandas2ri.py2rpy(pd.DataFrame((np.array(self.petruth)).reshape(-1)))
-        r_Particle_Truth = pandas2ri.py2rpy(pd.DataFrame((np.array(self.simtruth)).reshape(-1)))
+        PETruth_df = pd.DataFrame((np.array(self.petruth)).reshape(-1))
+        simtruth_df = pd.DataFrame((np.array(self.simtruth)).reshape(-1))
+        r_PETruth = pandas2ri.py2rpy(PETruth_df) #这一步内存爆炸了
+        r_Particle_Truth = pandas2ri.py2rpy(simtruth_df)
         r_code_1 = """
-        function(r_Particle_Truth, r_PETruth){ {
+        library(dplyr)
+        function(r_Particle_Truth, r_PETruth){
             r_PETruth %>% 
                 group_by(EventID) %>%
                 summarize(PhotonCount=n()) %>%
@@ -94,7 +97,7 @@ class Drawer:
         """
         r_func_1 = robjects.r(r_code_1)
         r_result_1 = r_func_1(r_Particle_Truth, r_PETruth)
-        df = pandas2ri.ri2py(r_result_1)
+        df = pandas2ri.rpy2py(r_result_1)
 
         print("数据处理完毕")
         
@@ -104,10 +107,33 @@ class Drawer:
         R = df["PhotonCount"]
         r_values, theta_values, _ = VG.spherical_to_cartesian(x, y, z)
         r, theta = np.meshgrid(r_values, theta_values)
+        num = np.empty((len(r_values), len(theta_values)))
         R = np.log10(R+1)
+        # R_2d = np.tile(R, (r.shape[0], 1))
 
-        pic_levels = np.linspace(0, R.max(), 200)
-        picture = ax.contourf(theta, r, blur_matrix(R), levels=pic_levels, cmap='jet')
+        for i in range(len(r_values)):
+            num[:, i] = R[i]
+
+        # # r_bins = np.linspace(r.min(), r.max(), 10000)
+        # # theta_bins = np.linspace(theta.min(), theta.max(), 10000)
+        # # H, r_edges, theta_edges = np.histogram2d(r_values, theta_values, bins=[r_bins, theta_bins], weights=R)
+        # # r_centers = (r_edges[:-1] + r_edges[1:]) / 2
+        # # theta_centers = (theta_edges[:-1] + theta_edges[1:]) / 2
+        # # R_mesh, Theta_mesh = np.meshgrid(r_centers, theta_centers)
+
+
+        # pic_levels = np.linspace(num.min(), num.max(), 200)
+        # # picture = ax.pcolormesh(Theta_mesh, R_mesh, H.T, cmap='jet')
+        # picture = ax.contourf(theta_values, r_values, blur_matrix(num.T), levels=pic_levels, cmap='jet')
+        # PRECISION = 500
+        # ro = np.linspace(0.2, 17.7, PRECISION)
+        # theta = np.linspace(0, 2*np.pi, PRECISION, endpoint=False)
+        # thetas, ros = np.meshgrid(theta, ro)
+
+        # r = r.flatten()
+        # theta = theta.flatten()
+        picture = ax.contourf(theta,r,num.T,shading='auto',norm=colors.LogNorm(),cmap=plt.get_cmap('jet'))
+
         cbar = plt.colorbar(picture)
         cbar.set_label('Photon Expectation')
         # 角度标签
@@ -116,8 +142,8 @@ class Drawer:
         ax.set_xticks(angles)
         ax.set_xticklabels(angle_labels)
         # 设置半径刻度
-        radii = np.linspace(0, 1, 5)
-        radius_labels = ['0', '0.25', '0.5', '0.75', '1']
+        radii = np.linspace(0, math.ceil(utils.Ri), 5)
+        radius_labels = [f'{r:.2f}' for r in radii / radii[-1]]
         ax.set_yticks(radii)
         ax.set_yticklabels(radius_labels)
         print("Probe函数绘制完毕")

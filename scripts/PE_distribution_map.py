@@ -65,7 +65,7 @@ def calculate_photon_time(Particle_Truth, Photon_Truth):
     print("正在计算光子打中探测器的时间")
     vertex_r, vertex_theta, _ = VG.cartesian_to_spherical(Particle_Truth['x'], Particle_Truth['y'], Particle_Truth['z'])
     PET_truth_dtype = [('EventID', '<i4'), ('ChannalID', '<i4'), ('PETime', '<f8')]
-    PETruth = np.empty((Particle_Truth['EventID'].shape[0], Photon_Truth['PhotonID'].shape[0], Photon_Truth['GenTime'].shape[0]), dtype=PET_truth_dtype)
+    PETruth = np.empty(Photon_Truth.shape[0], dtype=PET_truth_dtype)
     PETruth['EventID'] = Photon_Truth['EventID']
     PETruth['ChannalID'] = np.ones(Photon_Truth['PhotonID'].shape[0]) #基础情况只考虑正上方PMT
 
