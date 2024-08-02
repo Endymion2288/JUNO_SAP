@@ -3,6 +3,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
 import rpy2.robjects as robjects
+from rpy2.robjects import pandas2ri
+import pandas as pd
 
 
 # 该类在测试时会用到，请不要私自修改函数签名，后果自负
@@ -21,33 +23,37 @@ class Drawer:
         max_value = np.max(r_array)
         rounded_max_value = np.ceil(max_value)
         BIN = 100
-        r_bins = np.linspace(0, rounded_max_value, rounded_max_value/BIN)
+        r_bins = np.linspace(0, rounded_max_value, BIN+1)
         num_vertices = np.zeros(BIN)
         rho = np.zeros(BIN)
+        i = 0
         j = 0
-        for i in range(r_array.shape[0]):
-            if r_array[i] < r_bins[j]:
+        while i < r_array.shape[0]:
+            if r_array[i] <= r_bins[j]:
                 num_vertices[j] += 1
+                i += 1
             else:
                 j += 1
-                num_vertices[j] += 1
         for i in range(BIN):
-            rho[i] = r_bins[i]/(4/3*(r_bins[i+1]**3 - r_bins[i]**3))
-        ax.bar(r_bins, rho, width=1, color='b')
+            rho[i] = num_vertices[i]/(4/3*(r_bins[i+1]**3 - r_bins[i]**3))
+        ax.bar(r_bins[1:], rho, width=1, color='b')
         # ax.hist(r_array, bins=100, range=(0, rounded_max_value), histtype='stepfilled', color='b')
         plt.xlabel('Radius(mm)')
         plt.ylabel('Number density of Vertices')
         plt.title('Vertices Density by Radius')
+        print("顶点密度直方图生成完毕")
 
     def draw_pe_hit_time(self, fig, ax):
         print("生成PE hit time的直方图中")
         petime_array = self.petruth["PETime"]
         max_value = np.max(petime_array)
         rounded_max_value = np.ceil(max_value)
-        ax.hist(petime_array, bins=100, range=(0, rounded_max_value), histtype='stepfilled', color='b')
+        print("petime_array:", petime_array[0][0])
+        ax.hist(petime_array[0][0], bins=100, range=(0, rounded_max_value), histtype='stepfilled', color='b')
         plt.xlabel('Time(ns)')
         plt.ylabel('Number of PE')
         plt.title('PE Hit Time Distribution')
+        print("PE hit time直方图生成完毕")
 
     def draw_probe(self, fig, ax):
         from scripts import Vertex_Generation as VG
@@ -70,24 +76,27 @@ class Drawer:
         # 生成并绘制Probe函数
 
         #从photon_truth中读取数据
-        robjects.panda2ri.activate()
-
-        r_code = """
-        library(dplyr)
-        library(rhdf5)
-
-        ParticalTruth <- h5read("PhotonTruth.h5", "ParticleTruth")
-        PETruth <- h5read("PETruth.h5", "PETruth")
-
-        result <- merge(ParticalTruth, PETruth, by="EventID") %>%
-            group_by(EventID) %>%
-            summarize(PhotonCount=n())
-
-        df <- data.frame(result)
+        pandas2ri.activate()
+        robjects.r("library(dplyr)")
+        print("type of self.petruth:", type(self.petruth))
+        print("type of self.simtruth:", type(self.simtruth))
+        r_PETruth = pandas2ri.py2rpy(pd.DataFrame((np.array(self.petruth)).reshape(-1)))
+        r_Particle_Truth = pandas2ri.py2rpy(pd.DataFrame((np.array(self.simtruth)).reshape(-1)))
+        r_code_1 = """
+        function(r_Particle_Truth, r_PETruth){ {
+            r_PETruth %>% 
+                group_by(EventID) %>%
+                summarize(PhotonCount=n()) %>%
+                select(EventID, PhotonCount) %>%
+                inner_join(r_Particle_Truth, by = c("EventID")) %>%
+                select(EventID, PhotonCount, x, y, z)
+        }
         """
-        robjects.r(r_code)
-        r_df = robjects.r("df")
-        df = robjects.pandas2ri.ri2py(r_df)
+        r_func_1 = robjects.r(r_code_1)
+        r_result_1 = r_func_1(r_Particle_Truth, r_PETruth)
+        df = pandas2ri.ri2py(r_result_1)
+
+        print("数据处理完毕")
         
         x = df["x"]
         y = df["y"]
@@ -96,7 +105,6 @@ class Drawer:
         r_values, theta_values, _ = VG.spherical_to_cartesian(x, y, z)
         r, theta = np.meshgrid(r_values, theta_values)
         R = np.log10(R+1)
-        # 数据读入待完善
 
         pic_levels = np.linspace(0, R.max(), 200)
         picture = ax.contourf(theta, r, blur_matrix(R), levels=pic_levels, cmap='jet')
@@ -112,6 +120,7 @@ class Drawer:
         radius_labels = ['0', '0.25', '0.5', '0.75', '1']
         ax.set_yticks(radii)
         ax.set_yticklabels(radius_labels)
+        print("Probe函数绘制完毕")
 
 
 if __name__ == "__main__":
