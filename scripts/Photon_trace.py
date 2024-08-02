@@ -378,17 +378,6 @@ def hit_and_distance(radius_vertex_init, theta_vertex_init, theta_photon_init, p
     if y_hit is not None:
         y_hit = y_hit.astype(np.float64)
 
-    print("x_vertex=",x_vertex[judge_refr_only])
-    print("y_vertex=",y_vertex[judge_refr_only])
-    print("x_refr=",x_refr)
-    print("y_refr=",y_refr)
-    print("x_vertex=",type(np.square(np.atleast_1d(x_vertex[judge_refr_only]-x_refr))+np.square(np.atleast_1d(y_vertex[judge_refr_only]-y_refr))))
-    print("judge_refr_only=",judge_refr_only)
-    print("x_vertex元素的类型:", x_vertex[judge_refr_only].dtype)
-    print("y_vertex元素的类型:", y_vertex[judge_refr_only].dtype)
-    print("x_refr元素的类型:", x_refr.dtype)
-    print("y_refr元素的类型:", y_refr.dtype)
-
     distance_pre_refr[judge_refr_only] = np.sqrt(np.square((x_vertex[judge_refr_only]-x_refr))+np.square((y_vertex[judge_refr_only]-y_refr)))
 
     distance_refr[judge_refr_only] = np.sqrt(np.square((x_hit-x_refr))+np.square((y_hit-y_refr)))
