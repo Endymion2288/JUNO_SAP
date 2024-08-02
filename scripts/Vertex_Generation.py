@@ -1,8 +1,13 @@
+"""
+本模块包括转换坐标系，生成顶点，生成光子时间的函数。
+
+函数:
+- cartesian_to_spherical: 将直角坐标转换为球坐标。
+- spherical_to_cartesian: 将球坐标转换为直角坐标。
+"""
 import numpy as np
 from . import utils
-'''
-本程序包括转换坐标系，生成顶点，生成光子时间的函数
-'''
+
 
 def cartesian_to_spherical(x, y, z):
     """
@@ -49,12 +54,9 @@ def generate_vertices(n_vertices, radius):
     phi = np.random.uniform(0, 2 * np.pi, n_vertices)
     costheta = np.random.uniform(-1, 1, n_vertices)
     u = np.random.uniform(0, 1, n_vertices)  # u=(r/radius)^3
-    
     theta = np.arccos(costheta)
     r = radius * np.cbrt(u)  # 立方根
-    
     x, y, z = spherical_to_cartesian(r, theta, phi)
-    
     return x, y, z
 
 def ParticleTruth_generate(n_vertices, radius):
@@ -76,14 +78,13 @@ def ParticleTruth_generate(n_vertices, radius):
 	"""
 	print("正在生成顶点表格")
 	x, y, z = generate_vertices(n_vertices, radius)
-	
-	Particle_Truth = np.zeros(n_vertices, dtype=[('EventID', '<i4'), ('x', '<f8'), ('y', '<f8'), ('z', '<f8'), ('p', '<f8')])
+	Particle_Truth = np.zeros(n_vertices, dtype=[('EventID', '<i4'), ('x', '<f8'),\
+											   ('y', '<f8'), ('z', '<f8'), ('p', '<f8')])
 	Particle_Truth['EventID'] = np.arange(n_vertices)
 	Particle_Truth['x'] = x
 	Particle_Truth['y'] = y
 	Particle_Truth['z'] = z
 	Particle_Truth['p'] = np.ones(n_vertices)
-	
 	return Particle_Truth
 
 def photon_generate(n_vertices):
@@ -111,7 +112,7 @@ def photon_generate(n_vertices):
 		期望值lambda(t)
 		'''
 		return (np.exp(-t/TAU_d)*(1-np.exp(-t/TAU_r))* NORM_FACTOR)
-		
+
 	def linear_intp(t, expect_list, PRECISION):
 		'''
 		将输入的浮点数时间t转换为整数时间，然后进行线性插值
@@ -126,8 +127,9 @@ def photon_generate(n_vertices):
 		线性插值结果
 		'''
 		floor = np.floor(t*PRECISION).astype(np.int64)
-		return (((t*PRECISION) - floor) * expect_list[floor] + (-(t*PRECISION) + floor + 1) * expect_list[floor+1])
-	
+		return ((t*PRECISION) - floor) * expect_list[floor]\
+		   + (-(t*PRECISION) + floor + 1) * expect_list[floor+1]
+
 	print("正在生成光子表格")
 	PRECISION = utils.PRECISION
 	T_MAX = utils.T_MAX
@@ -139,7 +141,7 @@ def photon_generate(n_vertices):
 	expect_list = np.zeros(int(T_MAX/step) + 1)
 	expect_list = expectation(np.arange(0, T_MAX+step, step))
 	max_expect = max(expect_list)
-		
+
 	rng = np.random.default_rng()
 
 	photon_counts = np.round( rng.poisson(max_expect*T_MAX, n_vertices)).astype(int)
@@ -147,7 +149,7 @@ def photon_generate(n_vertices):
 	photon_ids = np.zeros(np.sum(photon_counts))
 	gen_times = np.zeros(np.sum(photon_counts))
 	i = 0
-      
+
 	for event_id, photon_count in enumerate(photon_counts):
 		gen_time = np.sort(rng.random(photon_count) * T_MAX)
 		gen_time = gen_time[rng.random() < linear_intp(gen_time, expect_list, PRECISION)/max_expect]
@@ -156,7 +158,7 @@ def photon_generate(n_vertices):
 		photon_ids[i:i+fix_photon_count] = np.arange(fix_photon_count)
 		gen_times[i:i+fix_photon_count] = gen_time
 		i += fix_photon_count
-	print("all number of photons:", i)	
+	print("all number of photons:", i)
 	photon_truth_dtype = [('EventID', '<i4'), ('PhotonID', '<i4'), ('GenTime', '<f8')]
 	Photon_Truth = np.zeros(i, dtype=photon_truth_dtype)
 	Photon_Truth['EventID'] = event_ids[:i]
@@ -164,4 +166,3 @@ def photon_generate(n_vertices):
 	Photon_Truth['GenTime'] = gen_times[:i]
 
 	return Photon_Truth
-	
