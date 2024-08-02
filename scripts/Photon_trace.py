@@ -368,10 +368,30 @@ def hit_and_distance(radius_vertex_init, theta_vertex_init, theta_photon_init, p
     x1, y1, x2, y2 = PGT.line_circle_intersection(A_refr, B_refr, C_refr + B_refr*y_PMT[judge_refr_only], radius_PMT[judge_refr_only])
     x_hit = np.where(y1<y2,x1,x2)
     y_hit = np.where(y1<y2,y1+y_PMT[judge_refr_only],y2+y_PMT[judge_refr_only])
+    
+    if x_refr is not None:
+        x_refr = x_refr.astype(np.float64)
+    if y_refr is not None:
+        y_refr = y_refr.astype(np.float64)
+    if x_hit is not None:
+        x_hit = x_hit.astype(np.float64)
+    if y_hit is not None:
+        y_hit = y_hit.astype(np.float64)
 
-    distance_pre_refr[judge_refr_only] = np.sqrt(np.square(np.atleast_1d(x_vertex[judge_refr_only]-x_refr))+np.square(np.atleast_1d(y_vertex[judge_refr_only]-y_refr)))
+    print("x_vertex=",x_vertex[judge_refr_only])
+    print("y_vertex=",y_vertex[judge_refr_only])
+    print("x_refr=",x_refr)
+    print("y_refr=",y_refr)
+    print("x_vertex=",type(np.square(np.atleast_1d(x_vertex[judge_refr_only]-x_refr))+np.square(np.atleast_1d(y_vertex[judge_refr_only]-y_refr))))
+    print("judge_refr_only=",judge_refr_only)
+    print("x_vertex元素的类型:", x_vertex[judge_refr_only].dtype)
+    print("y_vertex元素的类型:", y_vertex[judge_refr_only].dtype)
+    print("x_refr元素的类型:", x_refr.dtype)
+    print("y_refr元素的类型:", y_refr.dtype)
 
-    distance_refr[judge_refr_only] = np.sqrt(np.square(np.atleast_1d(x_hit-x_refr))+np.square(np.atleast_1d(y_hit-y_refr)))
+    distance_pre_refr[judge_refr_only] = np.sqrt(np.square((x_vertex[judge_refr_only]-x_refr))+np.square((y_vertex[judge_refr_only]-y_refr)))
+
+    distance_refr[judge_refr_only] = np.sqrt(np.square((x_hit-x_refr))+np.square((y_hit-y_refr)))
 
     return distance_pre_refr, distance_refr
 
