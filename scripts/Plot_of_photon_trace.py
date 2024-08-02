@@ -1,7 +1,5 @@
 import matplotlib.pyplot as plt
 import numpy as np
-import Plane_Geometry_Tools
-import Photon_trace
 from Plane_Geometry_Tools import line_circle_intersection
 from Plane_Geometry_Tools import line_point_distance
 from Plane_Geometry_Tools import line_equation_from_point_and_angle
@@ -11,9 +9,9 @@ from Photon_trace import Photon_trace_reflection
 from Photon_trace import Process_refr_only
 from Photon_trace import Process_refl_refr
 
-#zhushi
+#注释
 '''
-作用：画光路图，但是需要手动设置y_PMT与radius_PMT
+本程序是开发过程中用来可视化验证计算程序正确性的
 '''
 
 radius = 17.71     #液闪球半径 radius
