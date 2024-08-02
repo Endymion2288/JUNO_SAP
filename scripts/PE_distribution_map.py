@@ -1,17 +1,23 @@
+"""
+本模块提供了用于光子分布图生成的工具函数，包括矩阵模糊化处理和光子方向生成。
+
+函数:
+- blur_matrix: 对输入的矩阵进行模糊化处理
+- generate_photon_direction: 生成均匀的随机光子方向
+- calculate_photon_expectation: 计算光子期望
+- calculate_photon_time: 计算光子打中探测器的时间
+- generate_probe_function: 生成探测函数
+- plot_probe_function: 绘制探测函数
+"""
 import numpy as np
 from . import Photon_trace as PT
-from . import utils
 from . import Vertex_Generation as VG
-import numpy as np
 from tqdm import tqdm
-import rpy2.robjects as robjects
+import rpy2 as robjects
 from rpy2.robjects import pandas2ri
 import pandas as pd
 import matplotlib.pyplot as plt
-import time
-'''
-本程序用于计算光子打中探测器的时间和生成光子表格
-'''
+
 
 def blur_matrix(matrix):
     """
@@ -65,11 +71,13 @@ def calculate_photon_time(Particle_Truth, Photon_Truth):
     PETruth: 打中探测器的光子的信息
     '''
     print("正在计算光子打中探测器的时间")
-    vertex_r, vertex_theta, _ = VG.cartesian_to_spherical(Particle_Truth['x'], Particle_Truth['y'], Particle_Truth['z'])
+    vertex_r, vertex_theta, _ = VG.cartesian_to_spherical\
+    (Particle_Truth['x'], Particle_Truth['y'], Particle_Truth['z'])
     PET_truth_dtype = [('EventID', '<i4'), ('ChannalID', '<i4'), ('PETime', '<f8')]
     PETruth = np.empty(Photon_Truth.shape[0], dtype=PET_truth_dtype)
     PETruth['EventID'] = Photon_Truth['EventID']
-    PETruth['ChannalID'] = np.ones(Photon_Truth['PhotonID'].shape[0]) #基础情况只考虑正上方PMT
+    PETruth['ChannalID'] = np.ones\
+    (Photon_Truth['PhotonID'].shape[0]) #基础情况只考虑正上方PMT
 
     pandas2ri.activate()
     Photon_Truth_df = pd.DataFrame(Photon_Truth)
@@ -99,7 +107,10 @@ def calculate_photon_time(Particle_Truth, Photon_Truth):
     for i in tqdm(range(vertex_r.shape[0])):
         vertex_photon_num = Photon_Count[i]
         theta_photon, phi_photon = generate_photon_direction(vertex_photon_num)
-        distance_pre_refr['Distance'][num_photon:num_photon+vertex_photon_num], distance_refr['Distance'][num_photon:num_photon+vertex_photon_num] = PT.hit_and_distance(vertex_r[i], vertex_theta[i], theta_photon, phi_photon)
+        distance_pre_refr['Distance'][num_photon:num_photon+vertex_photon_num],\
+          distance_refr['Distance'][num_photon:num_photon+vertex_photon_num]\
+            = PT.hit_and_distance\
+            (vertex_r[i], vertex_theta[i], theta_photon, phi_photon)
         num_photon += vertex_photon_num
 
     r_distance_pre_refr = pandas2ri.py2rpy(pd.DataFrame(distance_pre_refr))
