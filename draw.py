@@ -101,18 +101,18 @@ class Drawer:
 
         print("数据处理完毕")
         
-        x = df["x"]
-        y = df["y"]
-        z = df["z"]
+        x = np.array(df["x"])
+        y = np.array(df["y"])
+        z = np.array(df["z"])
         R = df["PhotonCount"]
-        r_values, theta_values, _ = VG.spherical_to_cartesian(x, y, z)
+        r_values, theta_values, _ = VG.cartesian_to_spherical(x, y, z)
         r, theta = np.meshgrid(r_values, theta_values)
         num = np.empty((len(r_values), len(theta_values)))
         R = np.log10(R+1)
         # R_2d = np.tile(R, (r.shape[0], 1))
 
         for i in range(len(r_values)):
-            num[:, i] = R[i]
+            num[i, i] = R[i]
 
         # # r_bins = np.linspace(r.min(), r.max(), 10000)
         # # theta_bins = np.linspace(theta.min(), theta.max(), 10000)
@@ -122,9 +122,9 @@ class Drawer:
         # # R_mesh, Theta_mesh = np.meshgrid(r_centers, theta_centers)
 
 
-        # pic_levels = np.linspace(num.min(), num.max(), 200)
-        # # picture = ax.pcolormesh(Theta_mesh, R_mesh, H.T, cmap='jet')
-        # picture = ax.contourf(theta_values, r_values, blur_matrix(num.T), levels=pic_levels, cmap='jet')
+        pic_levels = np.linspace(0, num.max(), 200)
+        # picture = ax.pcolormesh(Theta_mesh, R_mesh, H.T, cmap='jet')
+        picture = ax.contourf(theta_values, r_values, blur_matrix(num.T), levels=pic_levels, cmap='jet')
         # PRECISION = 500
         # ro = np.linspace(0.2, 17.7, PRECISION)
         # theta = np.linspace(0, 2*np.pi, PRECISION, endpoint=False)
@@ -132,7 +132,7 @@ class Drawer:
 
         # r = r.flatten()
         # theta = theta.flatten()
-        picture = ax.contourf(theta,r,num.T,shading='auto',norm=colors.LogNorm(),cmap=plt.get_cmap('jet'))
+        # picture = ax.contourf(theta,r,num.T,shading='auto',norm=colors.LogNorm(),cmap=plt.get_cmap('jet'))
 
         cbar = plt.colorbar(picture)
         cbar.set_label('Photon Expectation')
