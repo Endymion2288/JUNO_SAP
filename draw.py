@@ -1,23 +1,53 @@
+"""
+draw.py
+
+该模块用于绘制物理实验中的各种图表。它包括以下功能：
+- 绘制顶点密度的直方图
+- 绘制光电子命中时间的直方图
+- 绘制探针函数图
+
+使用方法：
+import draw
+draw.draw_vertices_density(data)
+draw.draw_histogram(data)
+draw.draw_probe(fig, ax)
+"""
+import math  # 标准库导入应放在最前面
 import h5py as h5
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
-import rpy2.robjects as robjects
+from rpy2 import robjects
 from rpy2.robjects import pandas2ri
 import pandas as pd
 from scripts import utils
-import math
-import matplotlib.colors as colors
+from scripts import Vertex_Generation as VG
 
 
 # 该类在测试时会用到，请不要私自修改函数签名，后果自负
 class Drawer:
+    """
+    Drawer类用于绘制物理实验中的各种图表。
+
+    属性:
+        simtruth (dict): 包含粒子真值信息的数据。
+        petruth (dict): 包含光电子真值信息的数据。
+        geo (dict): 包含几何信息的数据。
+
+    方法:
+        draw_vertices_density(fig, ax): 绘制顶点密度的直方图。
+        draw_pe_hit_time(fig, ax): 绘制光电子命中时间的直方图。
+        draw_probe(fig, ax): 绘制探针函数图。
+    """
     def __init__(self, data, geo):
         self.simtruth = data["ParticleTruth"]
         self.petruth = data["PETruth"]
         self.geo = geo["Geometry"]
 
     def draw_vertices_density(self, fig, ax):
+        """
+        绘制顶点密度的直方图
+        """
         print("生成顶点密度的直方图中")
         x_array = self.simtruth["x"]
         y_array = self.simtruth["y"]
@@ -47,18 +77,24 @@ class Drawer:
         print("顶点密度直方图生成完毕")
 
     def draw_pe_hit_time(self, fig, ax):
+        """
+        绘制光电子命中时间的直方图
+        """
         print("生成PE hit time的直方图中")
         petime_array = self.petruth["PETime"]
         max_value = np.max(petime_array)
         rounded_max_value = np.ceil(max_value)
-        ax.hist(petime_array, bins=100, range=(0, rounded_max_value), histtype='stepfilled', color='b')
+        ax.hist(petime_array, bins=100,\
+                 range=(0, rounded_max_value), histtype='stepfilled', color='b')
         plt.xlabel('Time(ns)')
         plt.ylabel('Number of PE')
         plt.title('PE Hit Time Distribution')
         print("PE hit time直方图生成完毕")
 
     def draw_probe(self, fig, ax):
-        from scripts import Vertex_Generation as VG
+        """
+        绘制探针函数图
+        """
         def blur_matrix(matrix):
             """
             对输入的矩阵进行模糊化处理，每个元素变成其周围3*3的方格的平均值，包括边界处理。
@@ -82,7 +118,7 @@ class Drawer:
         robjects.r("library(dplyr)")
         PETruth_df = pd.DataFrame((np.array(self.petruth)).reshape(-1))
         simtruth_df = pd.DataFrame((np.array(self.simtruth)).reshape(-1))
-        r_PETruth = pandas2ri.py2rpy(PETruth_df) #这一步内存爆炸了
+        r_PETruth = pandas2ri.py2rpy(PETruth_df)
         r_Particle_Truth = pandas2ri.py2rpy(simtruth_df)
         r_code_1 = """
         library(dplyr)
@@ -100,7 +136,6 @@ class Drawer:
         df = pandas2ri.rpy2py(r_result_1)
 
         print("数据处理完毕")
-        
         x = np.array(df["x"])
         y = np.array(df["y"])
         z = np.array(df["z"])
@@ -109,31 +144,12 @@ class Drawer:
         r, theta = np.meshgrid(r_values, theta_values)
         num = np.empty((len(r_values), len(theta_values)))
         R = np.log10(R+1)
-        # R_2d = np.tile(R, (r.shape[0], 1))
 
         for i in range(len(r_values)):
             num[i, i] = R[i]
 
-        # # r_bins = np.linspace(r.min(), r.max(), 10000)
-        # # theta_bins = np.linspace(theta.min(), theta.max(), 10000)
-        # # H, r_edges, theta_edges = np.histogram2d(r_values, theta_values, bins=[r_bins, theta_bins], weights=R)
-        # # r_centers = (r_edges[:-1] + r_edges[1:]) / 2
-        # # theta_centers = (theta_edges[:-1] + theta_edges[1:]) / 2
-        # # R_mesh, Theta_mesh = np.meshgrid(r_centers, theta_centers)
-
-
         pic_levels = np.linspace(0, num.max(), 200)
-        # picture = ax.pcolormesh(Theta_mesh, R_mesh, H.T, cmap='jet')
-        picture = ax.contourf(theta_values, r_values, blur_matrix(num.T), levels=pic_levels, cmap='jet')
-        # PRECISION = 500
-        # ro = np.linspace(0.2, 17.7, PRECISION)
-        # theta = np.linspace(0, 2*np.pi, PRECISION, endpoint=False)
-        # thetas, ros = np.meshgrid(theta, ro)
-
-        # r = r.flatten()
-        # theta = theta.flatten()
-        # picture = ax.contourf(theta,r,num.T,shading='auto',norm=colors.LogNorm(),cmap=plt.get_cmap('jet'))
-
+        picture = ax.contourf(theta_values, r_values, num.T, levels=pic_levels, cmap='jet')
         cbar = plt.colorbar(picture)
         cbar.set_label('Photon Expectation')
         # 角度标签
