@@ -1,4 +1,17 @@
+"""
+simulate.py
+
+该模块用于模拟物理实验中的事件生成和处理。它包括以下功能：
+- 处理命令行参数
+- 读入几何文件
+- 调用其他脚本进行顶点生成和光电子分布计算
+
+使用方法：
+python simulate.py -n <事件数量> -g <几何文件> -o <输出文件>
+"""
 import argparse
+import h5py as h5
+import numpy as np
 from scripts import Vertex_Generation as VG
 from scripts import utils
 from scripts import PE_distribution_map as PDM
@@ -10,24 +23,11 @@ parser.add_argument("-g", "--geo", dest="geo", type=str, help="Geometry file")
 parser.add_argument("-o", "--output", dest="opt", type=str, help="Output file")
 args = parser.parse_args()
 
-import h5py as h5
-from tqdm import tqdm
-import numpy as np
-
-# 读入几何文件 要改，读入与我们的文件匹配
-# HDF5 "geo.h5" {
-# GROUP "/" {
-#    DATASET "Geometry" {
-#       DATATYPE  H5T_COMPOUND {
-#          H5T_STD_U32LE "ChannelID";
-#          H5T_IEEE_F32LE "theta";
-#          H5T_IEEE_F32LE "phi";
-#       }
-#       DATASPACE  SIMPLE { ( 43212 ) / ( 43212 ) }
-#       DATA {
+# 读入几何文件
 with h5.File(args.geo, "r") as geo:
     print("读入geo.h5文件")
-    Geo_Truth = np.zeros(len(geo['Geometry']), dtype=[('ChannelID', '<u4'), ('theta', '<f4'), ('phi', '<f4')])
+    Geo_Truth = np.zeros(len(geo['Geometry']), dtype=[('ChannelID', '<u4'),\
+                                                       ('theta', '<f4'), ('phi', '<f4')])
     Geo_Truth['ChannelID'] = geo['Geometry']['ChannelID']
     Geo_Truth['theta'] = geo['Geometry']['theta']
     Geo_Truth['phi'] = geo['Geometry']['phi']
@@ -36,7 +36,8 @@ with h5.File(args.geo, "r") as geo:
 with h5.File(args.opt, "w") as opt:
     # 循环模拟
     print("生成模拟数据中")
-    Particle_Truth = np.empty(args.n, dtype=[('EventID', '<i4'), ('x', '<f8'), ('y', '<f8'), ('z', '<f8'), ('p', '<f8')])
+    Particle_Truth = np.empty(args.n, dtype=[('EventID', '<i4'), ('x', '<f8'),\
+                                              ('y', '<f8'), ('z', '<f8'), ('p', '<f8')])
     Particle_Truth = VG.ParticleTruth_generate(args.n, utils.Ri)
 
     Photon_truth_dtype = [('EventID', '<i4'), ('PhotonID', '<i4'), ('GenTime', '<f8')]
@@ -49,6 +50,3 @@ with h5.File(args.opt, "w") as opt:
 
     opt['ParticleTruth'] = Particle_Truth
     opt['PETruth'] = PETruth
-    # for i in tqdm(range(args.n)):
-    #     pass
-
